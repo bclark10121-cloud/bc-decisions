@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grave Odds 0.5.3: Sins and Virtues and card packs</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const SCENES = {};
+const DECISION = {
+ "title": "Grave Odds 0.5.3: Sins and Virtues and card packs",
+ "intro": "Seven Sins hit and seven Virtues guard. They play in the hand in place of joker style cards. You earn them from three packs: Votive, Reliquary and Sepulchre. Pick one option per question.",
+ "note": "Built on the 0.5.0 set C rules: Spade +8 Force, Club blocks 5, Heart heals 3, Diamond pays 3 gold, strikes x2, omen row of 3. A Sin or Virtue has no rank and no suit. It never counts toward the hand type and never does a suit job. The damage preview always shows its effect. Floor 1 yardsticks: hero 100 health, monsters 480 to 620, a strike 12 to 20, a Pair of tens with one Spade hits for 72. Packs are earned only, never bought with real money. Numbers get tuned with bot runs before the build. The full draft is SINS_VIRTUES_DRAFT.md beside this page. After you paste your picks, Claude writes the 0.5.3 plan and splits it with your okay.",
+ "label": "Grave Odds 0.5.3 Sins and Virtues picks",
+ "questions": [
+  {
+   "id": "hand",
+   "name": "1. How they play in a hand",
+   "sub": "Where a Sin or Virtue lives and when it fires.",
+   "options": [
+    {
+     "title": "Drawn card",
+     "rec": true,
+     "meta": [
+      "Your Sins and Virtues shuffle into the deck. Drawn, one takes a spot in your 8-card hand.",
+      "Play it beside up to 5 cards, one per hand. It comes back every fight. Up to 3 in the deck.",
+      "Pro: it plays inside the hand, as you asked, and adds a choice every draw.",
+      "Con: draw luck. Some fights it never shows, and it takes a hand spot."
+     ]
+    },
+    {
+     "title": "Altar slot",
+     "meta": [
+      "Two slots beside the hand. Each card starts every fight ready.",
+      "Tap it to add it to the hand you are about to play. Once per fight.",
+      "Pro: sure and easy to plan around. Never a dead draw.",
+      "Con: feels like a charm with a button. More UI on a phone."
+     ]
+    },
+    {
+     "title": "Bound card",
+     "meta": [
+      "It replaces one card in the deck for the run and takes its rank and suit (Wrath of the 9 of Spades).",
+      "Its power fires when that card scores.",
+      "Pro: real deck building, and it counts toward the hand.",
+      "Con: overlaps card marks (0.6.0) and the Purge shrine (0.5.4). Hardest to read."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "power",
+   "name": "2. Card list power level",
+   "sub": "Rarity spread: 6 Common, 4 Uncommon, 4 Rare. Each card's one line of rules text at each level.",
+   "options": [
+    {
+     "title": "Level I for every card",
+     "meta": [
+      "Sins (offense)",
+      "Wrath (Common): +2 Force for each health the last strike took.",
+      "Gluttony (Common): Eat your discards left: +8 Force for each one.",
+      "Sloth (Common): +1 Fury for every 2 cards you keep in hand.",
+      "Greed (Uncommon): Pay 10 gold: +3 Fury.",
+      "Hunger (Uncommon): Heal 1 for every 10 damage this hand deals.",
+      "Envy (Rare): +3 Force for each point of the monster's next strike.",
+      "Pride (Rare): Play it with one card only: +20 Force and x4 Fury.",
+      "Virtues (defense)",
+      "Fortitude (Common): Block 10 of the next strike.",
+      "Temperance (Common): Heal 2 for each card played with it.",
+      "Prudence (Common): Send the monster's next move to the back of the omen row.",
+      "Justice (Uncommon): This fight, each point you block hits the monster for 2.",
+      "Charity (Uncommon): Pay 10 gold: Block 20 and heal 5.",
+      "Faith (Rare): Lift the curse and break the guard. Curses fail for the rest of this fight.",
+      "Hope (Rare): Below half health: heal 15 and the next strike misses."
+     ]
+    },
+    {
+     "title": "Level II for every card",
+     "meta": [
+      "Sins (offense)",
+      "Wrath (Common): +3 Force for each health the last strike took.",
+      "Gluttony (Common): Eat your discards left: +12 Force for each one.",
+      "Sloth (Common): +1 Fury for each card you keep in hand.",
+      "Greed (Uncommon): Pay 10 gold: +5 Fury.",
+      "Hunger (Uncommon): Heal 1 for every 5 damage this hand deals.",
+      "Envy (Rare): +5 Force for each point of the monster's next strike.",
+      "Pride (Rare): Play it with one card only: +30 Force and x6 Fury.",
+      "Virtues (defense)",
+      "Fortitude (Common): Block 16 of the next strike.",
+      "Temperance (Common): Heal 3 for each card played with it.",
+      "Prudence (Common): Send the next move to the back and Block 5.",
+      "Justice (Uncommon): This fight, each point you block hits the monster for 3.",
+      "Charity (Uncommon): Pay 10 gold: Block 30 and heal 10.",
+      "Faith (Rare): Lift the curse and break the guard. Curses and guards fail for the rest of this fight.",
+      "Hope (Rare): Below half health: heal 25 and the next strike misses."
+     ]
+    },
+    {
+     "title": "Level I, a duplicate pull makes it Level II",
+     "rec": true,
+     "meta": [
+      "Every card starts at Level I (see option A).",
+      "Pull a card you already hold and it turns into Level II (see option B).",
+      "Pro: duplicates are never wasted, and packs keep a pull late in a run.",
+      "Con: one more rule to show on the pack screen."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pacing",
+   "name": "3. Pack pacing",
+   "sub": "Votive: free, keep 1 of 3, odds 70/25/5. Reliquary: keep 3 of 5, odds 55/33/12, at least 1 Uncommon. Sepulchre: keep all 5, odds 40/40/20, at least 1 Rare. Odds by Common/Uncommon/Rare show on every pack.",
+   "options": [
+    {
+     "title": "Sure drops",
+     "rec": true,
+     "meta": [
+      "Votive after every elite and in every Treasure room.",
+      "Reliquary from every boss, or 60 gold at the Tallowgate Curio Stall.",
+      "Sepulchre 140 gold at the Curio Stall, from floor 2 on.",
+      "About 4 to 6 packs a run. You always know when one comes."
+     ]
+    },
+    {
+     "title": "Every fight a chance",
+     "meta": [
+      "Votive: 1 in 4 chance after every fight win. Every elite drops one.",
+      "Reliquary from every boss, or 75 gold at the Curio Stall.",
+      "Sepulchre 160 gold at the Curio Stall, from floor 1.",
+      "About 6 to 9 packs a run. More surprise, more swing between runs."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "charms",
+   "name": "4. Do packs also hold charms",
+   "sub": "Charms come today from fight rewards and the Curio Stall.",
+   "options": [
+    {
+     "title": "Sins and Virtues only",
+     "meta": [
+      "Packs hold only the 14 cards.",
+      "Charms stay where they are.",
+      "Pro: one new thing to learn. Fits one feature per release."
+     ]
+    },
+    {
+     "title": "Mixed",
+     "rec": true,
+     "meta": [
+      "Each card in a Reliquary or Sepulchre has a 1 in 5 chance to be a charm.",
+      "Votive stays Sins and Virtues only.",
+      "Pro: matches the backlog note that packs hold charms and cards. Bigger packs feel richer."
+     ]
+    },
+    {
+     "title": "A charm pack later",
+     "meta": [
+      "A separate charm pack comes with the 0.6.0 charm families.",
+      "Pro: keeps 0.5.3 small. Con: a fourth pack name to find."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "art",
+   "name": "5. Art model for the 14 card pictures (later)",
+   "sub": "Three pack wrappers come with the same model. Every prompt starts with the style block and ends with no text.",
+   "options": [
+    {
+     "title": "Nano Banana 2.1 fast",
+     "meta": [
+      "Matches the court cards and monsters.",
+      "Quicker and cheaper per picture."
+     ]
+    },
+    {
+     "title": "Nano Banana Pro",
+     "rec": true,
+     "meta": [
+      "Matches the number card glass and the 0.4.7 win moment.",
+      "Richer glass detail at card size."
+     ]
+    },
+    {
+     "title": "2.1 test sheet, then Pro",
+     "meta": [
+      "A sheet of 4 cards in 2.1 first.",
+      "Then Pro for the set you like."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "keep",
+   "name": "6. What you keep after a run",
+   "sub": "Added by Claude: packs make this choice matter.",
+   "options": [
+    {
+     "title": "Run only, pulls go in the Codex",
+     "rec": true,
+     "meta": [
+      "Cards last one run. Every card ever pulled shows in the Codex for keeps.",
+      "Fits pillar 5: records, Codex, cosmetics and bests stay."
+     ]
+    },
+    {
+     "title": "A collection",
+     "meta": [
+      "Cards stay forever. You bring 3 into each run.",
+      "Closer to FIFA packs, but it carries power between runs."
+     ]
+    }
+   ]
+  }
+ ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
