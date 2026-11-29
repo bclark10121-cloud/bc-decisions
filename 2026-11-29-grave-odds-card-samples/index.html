@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grave Odds: card samples</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16), built from templates/decision-page/ in game-studio. Added for this page: section headings,
+     a reference strip at the top and text-only option cards. BC picks, presses Copy my picks and pastes the text in chat. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.sec{font:600 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border-top:1px solid #2e2a40;margin-top:36px;padding-top:16px}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px;display:flex;flex-direction:column}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0;max-height:240px;object-fit:contain;background:#0d0c13}
+.pick{margin-top:auto}.card .sp{height:8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.ref{display:flex;gap:10px;margin-top:14px;align-items:flex-end;flex-wrap:wrap}.ref figure{margin:0}.ref img{height:250px;border-radius:8px;display:block}
+.ref figcaption{color:var(--mute);font-size:12px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p>
+<div class="ref">
+<figure><a href="img/suits.jpg" target="_blank"><img src="img/suits.jpg" alt="The four suits as sample sevens"></a><figcaption>The four suits in the blend look: big, then phone size.</figcaption></figure>
+<figure><a href="img/today.jpg" target="_blank"><img src="img/today.jpg" alt="Today's hand"></a><figcaption>Today's hand, for comparison.</figcaption></figure>
+</div>
+<div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><button id="copy">Copy my picks</button></div></div>
+<script>
+const DECISION = {
+  title: "Grave Odds: card samples for the new deck",
+  intro: "You picked the blend for the number cards and the current face art in the new frame. Here are real samples. Each picture shows a hand of eight at handheld size and, under it, at phone size. Click a picture for full size.",
+  note: "How these were made: the frame and corner plates come from your blank template, repainted on Nano Banana Pro with a calmer pane. The pips are the game's own stained glass gems. The King is today's King of spades moved into your face card frame. These are samples put together by a script: the game build cuts them cleanly and paints the lower corner the same as the upper. After your picks I build all 52 cards and the fight screen uses them.",
+  label: "Grave Odds card samples",
+  questions: [
+    { sec: "Number cards", id: "pane", name: "Number card look", sub: "The same hand three ways: King, 10, 9, 8, 7, 6, 5, 4.",
+      options: [
+        { title: "Calm pane, gem pips", rec: true, img: "img/num_a.jpg", meta: ["The blend you picked", "Pale pane with only faint lines, the game's glass gems as pips", "Reads at phone size"] },
+        { title: "Your rose window pane, washed pale, gem pips", img: "img/num_b.jpg", meta: ["More stained glass feel", "The tracery competes with the pips at phone size"] },
+        { title: "Calm pane, flat pips", img: "img/num_c.jpg", meta: ["Closest to the plain cards in your mock-ups", "The simplest read", "Loses the gem look"] } ] },
+    { id: "rank", name: "Rank on the corner plate", sub: "A 9 and the King, each way.",
+      options: [
+        { title: "Bold, bone white", rec: true, img: "img/rank_bold.jpg", meta: ["The strongest read on the dark plate", "As today's bold rank"] },
+        { title: "Bold serif, gold", img: "img/rank_gold.jpg", meta: ["Closer to your 4 of diamonds", "A little less contrast"] },
+        { title: "Thin serif, antique gold", img: "img/rank_thin.jpg", meta: ["As on your 4 of diamonds", "The weakest at phone size"] } ] },
+    { id: "spade", name: "Spade pips", sub: "Today's silver glass spades vanish on a pale pane. The corner plate keeps the silver spade in both options, since the plate is dark.",
+      options: [
+        { title: "Dark steel spades", rec: true, img: "img/spade_dark.jpg", meta: ["Black suit reads black", "Same gold rim as the other gems"] },
+        { title: "Silver spades, as today", img: "img/spade_silver.jpg", meta: ["Matches the corner gem", "Hard to count on the pale pane"] } ] },
+
+    { sec: "Face cards", id: "king", name: "Current face art in the new frame", sub: "Sample: today's King of spades in your arched face card frame.",
+      options: [
+        { title: "Yes, do all 12 court cards and the 4 Aces this way", rec: true, img: "img/king.jpg", meta: ["The art you like, one frame across the deck", "I repaint nothing: the current pictures move over"] },
+        { title: "Not yet, see my note", meta: ["Use the notes box: what to change on the sample"] } ] },
+
+    { sec: "When", id: "when", name: "When the new deck goes in", sub: "The builder is on the fight screen now. The deck is a second piece in the same file, so it follows.",
+      options: [
+        { title: "In 0.5.4, right after the fight screen", rec: true, meta: ["One release with the new screen and the new cards", "Adds about 1.5 to 2 hours after the first preview"] },
+        { title: "In its own release after 0.5.4", meta: ["0.5.4 ships sooner with today's cards", "The new deck becomes 0.5.5 and Town and spoils moves back one"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  if(q.sec){const s=document.createElement('div');s.className='sec';s.textContent=q.sec;$('#main').appendChild(s)}
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    if(o.img){const a=document.createElement('a');a.href=o.img;a.target='_blank';const e=document.createElement('img');e.src=o.img;e.alt=o.title;a.appendChild(e);c.appendChild(a)}
+    const sp=document.createElement('div');sp.className='sp';c.appendChild(sp);
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');const n=(picks[q.id]||{}).n;picks[q.id]={q:q.name,o:String.fromCharCode(65+i)+', '+o.title,n:n};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]&&(picks[q.id].o||(picks[q.id].n||'').trim())).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n&&p.n.trim()?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
