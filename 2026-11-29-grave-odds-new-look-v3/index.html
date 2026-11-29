@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grave Odds: new look, cards and first build</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16), built from templates/decision-page/ in game-studio. Added for this page: section headings,
+     a reference strip at the top and text-only option cards. BC picks, presses Copy my picks and pastes the text in chat. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.sec{font:600 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border-top:1px solid #2e2a40;margin-top:36px;padding-top:16px}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px;display:flex;flex-direction:column}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0;max-height:240px;object-fit:contain;background:#0d0c13}
+.pick{margin-top:auto}.card .sp{height:8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.ref{display:flex;gap:10px;margin-top:14px;align-items:flex-end;flex-wrap:wrap}.ref figure{margin:0}.ref img{height:230px;border-radius:8px;display:block}
+.ref figcaption{color:var(--mute);font-size:12px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p>
+<div class="ref">
+<figure><a href="img/full/v3_side.jpg" target="_blank"><img src="img/v3_side.jpg" alt="BC's version 3 sideways fight mock-up"></a><figcaption>Your version 3 mock-up, sideways.</figcaption></figure>
+<figure><a href="img/full/v3_up.jpg" target="_blank"><img src="img/v3_up.jpg" alt="BC's version 3 upright fight mock-up"></a><figcaption>Your version 3 mock-up, upright.</figcaption></figure>
+</div>
+<div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><button id="copy">Copy my picks</button></div></div>
+<script>
+const DECISION = {
+  title: "Grave Odds new look: the target, the cards and what to build first",
+  intro: "Your version 3 mock-ups (11:03 AM) settle the layout questions from this morning. Six picks are left. After you paste them I write the 0.5.4 plan, send the art requests and start a builder.",
+  note: "Taken as settled from version 3 and your notes, with no pick needed: gear names beside the medallions sideways and under them upright, the damage plate plus the chunk on the monster's health bar, a fanned hand sideways and two rows of four upright, no Best score on the fight screen, the health orb with Dusk and Menu, Xbox badges in the sideways style in both orientations (your 11:08 note). These replace four of your 9:08 picks: the parchment scroll, the fanned hand upright, the flat row sideways and the damage plate in the bottom bar. Gemini slips I ignore: three gear medallions with four names, the doubled Y badge, the made-up second row of numbers in the plate, item names from outside the game. A card picture shows the card at handheld size and, beside it, at phone size.",
+  label: "Grave Odds new look v3",
+  questions: [
+    { sec: "The fight screen", id: "target", name: "Version 3 as the build target", sub: "Built with the game's real names and numbers: Blade, Hauberk, Ring and Talisman on the left, your four charm slots on the right, the real hand name and Force x Fury on the plate.",
+      options: [
+        { title: "Yes, build version 3", rec: true, meta: ["Sideways and upright as shown above", "Use the notes box for anything to change"] },
+        { title: "Not yet, one more round in Gemini first", meta: ["I wait for your next mock-ups", "0.5.4 starts after them"] } ] },
+    { id: "play", name: "Play Hand button", sub: "Version 3 shows two looks. Your badge note says both orientations should match the sideways one. Does the same go for the button color?",
+      options: [
+        { title: "Dark with a gold rim, both ways", rec: true, img: "img/play_dark.jpg", meta: ["As sideways", "Matches Discard and Sort and the gothic look", "It pulses gold when a hand is picked"] },
+        { title: "Green, both ways", img: "img/play_green.jpg", meta: ["As upright", "The loudest button on screen", "Green appears nowhere else in the look"] } ] },
+
+    { sec: "The cards", id: "numbers", name: "Number cards: direction for the first samples", sub: "You said the current number cards are hard to read. Three looks are on the table. Your mock-ups keep drawing the plain one.",
+      options: [
+        { title: "Your 4 of diamonds, as sent", img: "img/card_new.jpg", meta: ["Bold gem pips on a rose window pane", "At phone size the thin gold rank is the weak spot"] },
+        { title: "The plain cards inside your mock-ups", img: "img/card_mock.jpg", meta: ["Calm pale pane, big pips", "The easiest to read at phone size", "Less of the stained glass feel"] },
+        { title: "A blend: your frame and gems, a calmer pane, a bolder rank", rec: true, meta: ["Frame and gem pips from your 4 of diamonds", "The pane calmed down so the pips win", "A bold rank in the corner plate", "I paint 2 through 10 of one suit for you to judge in a hand"] },
+        { title: "Today's number cards", img: "img/card_now.jpg", meta: ["Suit glass with tracery, 0.4.5", "The ones you find hard to read"] } ] },
+    { id: "faces", name: "Face cards beside the new number cards", sub: "You like the current face cards better than the new King, Queen and Jack. The current ones sit in the dark gold frame with a small corner index. Your new number card has a different frame with corner plates.",
+      options: [
+        { title: "Current face art, moved into the new frame", rec: true, meta: ["Keeps the court art you like", "One frame and one corner style across the deck", "I show a sample King before the full set"] },
+        { title: "Current face cards as they are", img: "img/deck_mixed.jpg", meta: ["No new work on the faces", "Two frame styles in one hand, as pictured"] },
+        { title: "The new King, Queen, Jack and Ace", img: "img/deck_new.jpg", meta: ["One style across the deck", "Not your favorite today"] } ] },
+    { id: "corner", name: "Corner plate size", sub: "On 11-21 you found a big corner plate 'too big in the corner and covering the artwork' and picked a small corner index. Your new cards carry a large corner plate again, this time on the frame.",
+      options: [
+        { title: "Large plate, as on your new cards", rec: true, meta: ["It sits on the frame, clear of most of the art", "Room for a bold rank that reads at phone size"] },
+        { title: "Small corner index, as today", meta: ["Your 11-21 pick", "More of the pane shows", "The rank stays small on a phone"] } ] },
+
+    { sec: "Today", id: "today", name: "What to build first", sub: "Each option starts with art requests on Nano Banana Pro and one builder. I send a preview drop as soon as the fight plays.",
+      options: [
+        { title: "The fight screen in the version 3 look, both ways", rec: true, meta: ["Hall, arched frame, orb, top plates, medallion columns with names, buttons, the damage plate", "Today's cards stay until the card samples are picked", "Map, rewards and town follow in the same look"] },
+        { title: "The fight screen and the new number cards together", meta: ["One bigger drop", "The card samples need your pick first, so the drop comes later"] },
+        { title: "The number cards first", meta: ["Fixes the readability complaint first", "The screen keeps the 0.5.3 look for now"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  if(q.sec){const s=document.createElement('div');s.className='sec';s.textContent=q.sec;$('#main').appendChild(s)}
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    if(o.img){const a=document.createElement('a');a.href=o.img;a.target='_blank';const e=document.createElement('img');e.src=o.img;e.alt=o.title;a.appendChild(e);c.appendChild(a)}
+    const sp=document.createElement('div');sp.className='sp';c.appendChild(sp);
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');const n=(picks[q.id]||{}).n;picks[q.id]={q:q.name,o:String.fromCharCode(65+i)+', '+o.title,n:n};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]&&(picks[q.id].o||(picks[q.id].n||'').trim())).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n&&p.n.trim()?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
