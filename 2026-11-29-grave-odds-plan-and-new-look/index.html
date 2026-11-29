@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grave Odds: plan and new look</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16), built from templates/decision-page/ in game-studio. Added for this page: section headings,
+     a reference strip at the top and text-only option cards. BC picks, presses Copy my picks and pastes the text in chat. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.sec{font:600 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border-top:1px solid #2e2a40;margin-top:36px;padding-top:16px}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px;display:flex;flex-direction:column}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0;max-height:240px;object-fit:contain;background:#0d0c13}
+.pick{margin-top:auto}.card .sp{height:8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.ref{display:flex;gap:10px;margin-top:14px;align-items:flex-end;flex-wrap:wrap}.ref figure{margin:0}.ref img{height:230px;border-radius:8px;display:block}
+.ref figcaption{color:var(--mute);font-size:12px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p>
+<div class="ref">
+<figure><a href="img/full/now_side.jpg" target="_blank"><img src="img/now_side.jpg" alt="The live 0.5.2 fight screen, sideways"></a><figcaption>Today, 0.5.2 live. 0.5.3 moves the monster to the center.</figcaption></figure>
+<figure><a href="img/full/mock_side.jpg" target="_blank"><img src="img/mock_side.jpg" alt="BC's sideways fight mock-up"></a><figcaption>Your mock-up, sideways.</figcaption></figure>
+<figure><a href="img/full/mock_up.jpg" target="_blank"><img src="img/mock_up.jpg" alt="BC's upright fight mock-up"></a><figcaption>Your mock-up, upright.</figcaption></figure>
+</div>
+<div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><button id="copy">Copy my picks</button></div></div>
+<script>
+const DECISION = {
+  title: "Grave Odds: the plan and the new look",
+  intro: "Fifteen picks from the 2026-11-28 design review and your two Gemini mock-ups. Nothing changes in the game or the release order until you paste your picks in chat. Skip any question and it stays open.",
+  note: "Bot numbers behind this page. Wins today (150 runs each, Candlelight / Dusk / Midnight): 92.0 / 59.3 / 31.3. With Take one prize and your offset pick (better prizes plus gold): 94.0 / 57.3 / 30.0. A fight ends in about 2.6 hands. Free discards cover about 3 hands. The late ramp starts at hand 7, so it almost never fires. Stances start at fight 5. A run takes about 11 to 12 minutes against a 25 to 35 minute target. All 20 charms are open from run one. The bot is not you: your own runs decide how it feels. Sketches on this page show direction only. The picked options get painted properly.",
+  label: "Grave Odds plan and new look",
+  questions: [
+    { sec: "The plan", id: "order", name: "Release order after 0.5.3", sub: "Gameplay rules stay the same in a look release. Gold is look work, blue is town screens, red is gameplay.",
+      options: [
+        { title: "New look first", rec: true, img: "img/order_a.png", meta: ["The town screens get built once, in the new look", "Brings the layout system for phones, tablets and handhelds", "The gameplay releases move back by one"] },
+        { title: "Town and spoils first", img: "img/order_b.png", meta: ["Fixes your top playtest complaint first: too many screens after a win", "The town screens get repainted one release later", "Same gameplay order as A"] },
+        { title: "Gameplay first, new look last", img: "img/order_c.png", meta: ["Fights get tension and builds soonest", "Every screen keeps today's look for five more releases", "The biggest repaint job, at the end"] },
+        { title: "Keep the current order", img: "img/order_d.png", meta: ["The order you approved on 11-27 and 11-28", "The review's gaps stay open longer: hands with no risk, no builds, no grind", "The new look waits for the 0.9.2 Phone pass"] } ] },
+    { id: "ship053", name: "0.5.3 Sideways pass", sub: "Built on branches: monster in the center, map across the full width, bigger win banner. The new look later replaces its three-column fight screen. The map carries over.",
+      options: [
+        { title: "Ship it as built", rec: true, meta: ["About one session: rerun the browser tests, fresh review, preview drop", "The sideways fixes reach your handheld first", "Its fight screen layout lives for one release"] },
+        { title: "Skip it, fold it into New look", meta: ["No release until the new look is ready", "The map and win banner fixes wait with it", "Saves the 0.5.3 test and release time"] } ] },
+    { id: "portrait", name: "Monster portrait sideways in 0.5.3", sub: "Only matters if 0.5.3 ships as built. The build made the monster card wider, not taller.",
+      options: [
+        { title: "Keep as built", rec: true, meta: ["The hand cards keep their size"] },
+        { title: "Taller portrait", meta: ["The hand cards get smaller to make room"] } ] },
+
+    { sec: "The new look", id: "scroll", name: "Gear and charms in a fight", sub: "You picked compact charm strips on 11-28. Your mock-ups show a parchment scroll. The two clash. You asked for readable charm names on 11-27.",
+      options: [
+        { title: "Scroll, medallions only", img: "img/scroll_med.jpg", meta: ["As in your mock-ups", "Name and effect show on tap or controller focus", "Smallest footprint"] },
+        { title: "Scroll with names where there is room", rec: true, img: "img/scroll_names.jpg", meta: ["Names and effect lines sideways and on tablets", "Medallions with tap to read on a phone held upright", "The strip frame art becomes the detail pane"] },
+        { title: "Charm strips, as picked on 11-28", img: "img/strips.webp", meta: ["Compact strips, open on focus, painted frames", "The strip art is made already", "Does not match the parchment look"] } ] },
+    { id: "damage", name: "Damage preview", sub: "Pillar 1: you see the damage before you play it. Your mock-ups have no damage panel. Sketches drawn on your sideways mock-up.",
+      options: [
+        { title: "Carved plate", img: "img/dmg_plate.jpg", meta: ["Hand name and Force x Fury = damage", "In the bottom bar sideways, over the hand upright", "Shows the monster's strike after your block"] },
+        { title: "On the monster's health bar", img: "img/dmg_bar.jpg", meta: ["The bar shows the chunk your hand takes, with the number", "Cleanest screen", "No room for the hand name or the math"] },
+        { title: "Both", rec: true, img: "img/dmg_both.jpg", meta: ["The plate carries the math, the bar shows the result at a glance", "The most build work of the four"] },
+        { title: "Keep a side panel", img: "img/dmg_panel.jpg", meta: ["As 0.5.2 and 0.5.3: a panel beside the monster", "The most detail and the most screen space", "Works against the full-screen scene"] } ] },
+    { id: "health", name: "Your health", sub: "Your sideways mock-up shows a bar and an orb together. The block shield badge stays in every option.",
+      options: [
+        { title: "Orb only", rec: true, img: "img/hp_orb.jpg", meta: ["The number sits inside the orb", "One place to look", "Slosh and low-health heartbeat fit here"] },
+        { title: "Orb plus bar", img: "img/hp_orb_bar.jpg", meta: ["As in your mock-ups", "Shows your health twice"] },
+        { title: "Bar only", img: "img/hp_bar.jpg", meta: ["As today", "The least new art"] } ] },
+    { id: "hand", name: "The hand, held upright", sub: "Sketches at phone width with all eight cards and two picked. Your mock-up shows five cards. Sideways stays one flat row in every option.",
+      options: [
+        { title: "Fanned arc", rec: true, img: "img/hand_fan.jpg", meta: ["As in your mock-up", "Corner ranks stay readable, the art overlaps", "Narrow tap targets: about a third of each card shows"] },
+        { title: "Flat overlapped row", img: "img/hand_flat.jpg", meta: ["As today", "Same tap targets as the fan", "The review found picked cards hard to see here"] },
+        { title: "Two rows of four", img: "img/hand_rows.jpg", meta: ["Full card art and the widest tap targets", "Takes height from the monster", "High to low order wraps onto a second row"] } ] },
+    { id: "model", name: "Art model for the new look", sub: "About 25 new images: fight halls, monster frames, the orb, plates, the scroll, carved buttons. Your mock-ups go in as references.",
+      options: [
+        { title: "Nano Banana Pro", rec: true, meta: ["Your pick for the number cards, the win moment and the town art"] },
+        { title: "Nano Banana 2.1", meta: ["Made the monsters, court cards, medallions and backdrops"] } ] },
+
+    { sec: "The game loop", id: "unlocks", name: "Earned unlocks (needs your override of G4.20)", sub: "G4.20 says rewards never lock content. Today all 20 charms and all three difficulties are open from run one. An override here covers Grave Odds only.",
+      options: [
+        { title: "Charms and difficulty are earned", rec: true, meta: ["Start with 12 charms, unlock 8 from goals shown in the Reliquary", "Midnight opens after a Dusk win, Ember Rungs sit above it", "Closest to the pull you described in Balatro"] },
+        { title: "Difficulty only", meta: ["Midnight and Ember Rungs are earned", "All 20 charms stay open", "A smaller override"] },
+        { title: "No override", meta: ["Everything stays open from run one", "Levels and cosmetics stay the only rewards"] } ] },
+    { id: "runlen", name: "Run length target", sub: "Today: about 11 to 12 minutes a run. The roadmap target is 25 to 35.",
+      options: [
+        { title: "15 to 20 minutes", rec: true, meta: ["Sized for phone play", "Fights of about 4 hands should land near here (my estimate, bot runs confirm it)"] },
+        { title: "25 to 35 minutes", meta: ["The current roadmap target", "Needs more floors or much longer fights to reach it (my reading)"] },
+        { title: "Keep about 12 minutes", meta: ["As today", "Little time for a build to come together"] } ] },
+    { id: "pyre", name: "One deck tool: the Pyre", sub: "Three backlog ideas burn cards: Chapel burn, Culling Fire and the Purge shrine.",
+      options: [
+        { title: "Merge them into the Pyre", rec: true, meta: ["Burn or copy a card at the Chapel, a rest or a shrine", "Cursed cards get cleansed there", "One tool to learn and balance"] },
+        { title: "Keep all three", meta: ["As the backlog stands", "Three tools doing one job"] } ] },
+    { id: "sins", name: "Sins and Virtues", sub: "On 11-27 you loved them as special cards played in the hand. The review suggests marks stamped on your own cards. Three Virtues repeat suit jobs today: Fortitude blocks like Clubs, Temperance heals like Hearts, Greed pays gold like Diamonds.",
+      options: [
+        { title: "Their own cards, as you picked", rec: true, meta: ["They become the one card-modifier system", "Card marks, etching and cursed cards fold in or get parked", "The three repeats get new jobs"] },
+        { title: "Marks on your own cards", meta: ["The review's version: a Sin or Virtue is stamped on a card in your deck", "Replaces card marks and etching", "Changes what you picked on 11-27"] } ] },
+    { id: "packs", name: "Card packs", sub: "You asked for packs like FIFA or NBA 2K: an animated opening, pick 1, 3 or all 5. The Town and spoils release cuts the screens after a fight.",
+      options: [
+        { title: "A prize on the spoils screen", rec: true, meta: ["A pack is one of the Take one prizes and opens right there", "The opening animation stays", "No extra reveal screens"] },
+        { title: "Their own flow", meta: ["Won from fights and bought with gold, opened on their own screens", "As planned on 11-27", "Adds screens after a fight"] } ] },
+    { id: "park", name: "Park seven ideas", sub: "Weigh scale (the 0.5.4 gear compare covers it), Echo, Reserve slot, elite marks (stances cover it), card etching, gear sets (kin bonuses cover it) and multi-monster fights before 1.0.",
+      options: [
+        { title: "Park all seven", rec: true, meta: ["They move to a Parked list in the backlog", "Nothing gets deleted"] },
+        { title: "Keep them scheduled", meta: ["Name any you want kept in the notes box"] } ] },
+    { id: "gate1", name: "Your 10-run fun check (Gate 1)", sub: "Planned after 0.4.6 and not done yet. Ten runs, Copy run summary after each, three short answers.",
+      options: [
+        { title: "After the next playable release", rec: true, meta: ["Sets a baseline before fights change", "Real run times for the run length pick"] },
+        { title: "After Every hand a bet", meta: ["You test fights once they carry tension", "No baseline from before the change"] },
+        { title: "Three runs after each release", meta: ["Less time per sitting", "Thinner numbers per release"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  if(q.sec){const s=document.createElement('div');s.className='sec';s.textContent=q.sec;$('#main').appendChild(s)}
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    if(o.img){const a=document.createElement('a');a.href=o.img;a.target='_blank';const e=document.createElement('img');e.src=o.img;e.alt=o.title;a.appendChild(e);c.appendChild(a)}
+    const sp=document.createElement('div');sp.className='sp';c.appendChild(sp);
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');const n=(picks[q.id]||{}).n;picks[q.id]={q:q.name,o:String.fromCharCode(65+i)+', '+o.title,n:n};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]&&(picks[q.id].o||(picks[q.id].n||'').trim())).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n&&p.n.trim()?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
