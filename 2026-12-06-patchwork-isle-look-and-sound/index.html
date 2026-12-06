@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchwork Isle: look and sound (0.3)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const SCENES = {};
+const DECISION = {
+  title: "Patchwork Isle: look and sound (0.3)",
+  intro: "The look and sound page Patchwork Isle never had (G0.16). Pick one option per question, then press Copy my picks and paste the text in chat. Sections marked (now) are what the game has today.",
+  note: "Icons are Gemini paintings in the approved style. Music clips are full tracks from Patch.gg, none used by another game. Sound effects play as a five sound reel: menu click, step, gather, bump, then a patch bought. After you paste your picks, 0.3 builds them in, plus daily goals (G4.19). The name check runs on whichever name you keep.",
+  label: "Patchwork Isle look and sound picks",
+  questions: [
+    { id: "icon", name: "1. APK icon", sub: "Shown big, at home screen size and tiny. The game has the starter placeholder today.",
+      options: [
+        { title: "The doll's face", meta: ["Button eyes, yarn hair, stitched smile.", "Most character. Busier at tiny size."], media: {img: "img/icon_A.jpg"} },
+        { title: "Quilt island and needle", meta: ["Three patches sewn into a round island with a brass needle.", "Tells the game's idea."], media: {img: "img/icon_B.jpg"} },
+        { title: "Felt button on gingham", meta: ["One pink button on a green blanket-stitched patch.", "Reads best at tiny size."], media: {img: "img/icon_C.jpg"}, rec: true } ] },
+    { id: "hero", name: "2. Hero look", sub: "The rag doll, approved 2026-12-04.",
+      options: [
+        { title: "Keep the rag doll (now)", meta: ["Button eyes, yarn hair, patched coat, needle."], media: {img: "img/hero_now.jpg"}, rec: true },
+        { title: "Change it", meta: ["Say how in the notes box."], media: {} } ] },
+    { id: "scene", name: "3. Start screen scene", sub: "Approved 2026-12-05. The doll walks the front of the island and stops to gather.",
+      options: [
+        { title: "Keep the quilt island (now)", meta: ["Wide and tall phone versions."], media: {img: "img/scene_now.jpg"}, rec: true },
+        { title: "Change it", meta: ["Say how in the notes box."], media: {img: "img/scene_tall.jpg"} } ] },
+    { id: "colors", name: "4. Menu and page colors", sub: "The game page theme and menu accents.",
+      options: [
+        { title: "Gingham green (now)", meta: ["Green on cream, pink accents."], media: {img: "img/colors_now.jpg"}, rec: true },
+        { title: "Denim blue", meta: ["Blue on pale grey-blue."], media: {img: "img/colors_denim.jpg"} },
+        { title: "Calico pink", meta: ["Rose on warm cream."], media: {img: "img/colors_calico.jpg"} } ] },
+    { id: "font", name: "5. Title font", sub: "Start screen, game page and Shelf card name. None is used by another game. All free to ship (SIL Open Font License).",
+      options: [
+        { title: "Grandstander", meta: ["Bold, round, friendly. Reads well small."], media: {img: "img/font_grandstander.jpg"}, rec: true },
+        { title: "Gluten", meta: ["Soft and puffy like stuffing. Widest."], media: {img: "img/font_gluten.jpg"} },
+        { title: "Emilys Candy", meta: ["Storybook curls. Thin at small sizes."], media: {img: "img/font_emilyscandy.jpg"} },
+        { title: "Sour Gummy", meta: ["Plain and chunky."], media: {img: "img/font_sourgummy.jpg"} } ] },
+    { id: "art", name: "6. Art direction", sub: "The style block approved 2026-12-04 (handmade toy play set, clean toy render).",
+      options: [
+        { title: "Keep the toy render (now)", meta: ["Felt and cotton toys on a sewing table."], media: {img: "img/art_now.jpg"}, rec: true },
+        { title: "Change it", meta: ["Say how in the notes box."], media: {} } ] },
+    { id: "shelf", name: "7. Game Shelf card picture", sub: "You picked the Scrap heap for 0.2.0 today.",
+      options: [
+        { title: "Scrap heap with a snipper (now)", meta: ["Refreshed from the 0.3 build."], media: {img: "img/shelf_now.jpg"}, rec: true },
+        { title: "Three new options at release", meta: ["I send three fresh gameplay shots."], media: {} } ] },
+    { id: "title", name: "8. Start screen music", sub: "Loops on the start screen. The game has a made stand-in today.",
+      options: [
+        { title: "Music Box Theme", meta: ["Kevin MacLeod, CC BY 4.0. 64 s.", "A tinkly music box. Fits a sewing table."], media: {audio: "audio/music_box_theme.ogg"}, rec: true },
+        { title: "A place i call home", meta: ["Juhani Junkala, CC0. 46 s loop.", "Warm and calm."], media: {audio: "audio/a_place_i_call_home.ogg"} },
+        { title: "Somewhere Sunny", meta: ["Kevin MacLeod, CC BY 4.0. 59 s.", "Light and bright."], media: {audio: "audio/somewhere_sunny.ogg"} } ] },
+    { id: "play", name: "9. Gameplay music", sub: "Plays while you gather and build. Differs from the title track.",
+      options: [
+        { title: "Apple cider", meta: ["Zane Little, CC0. 3 min 20 s.", "Easy acoustic. Calm for long play."], media: {audio: "audio/apple_cider.ogg"}, rec: true },
+        { title: "Daily Beetle", meta: ["Kevin MacLeod, CC BY 4.0. 5 min 17 s.", "Ukulele and bounce."], media: {audio: "audio/daily_beetle.ogg"} },
+        { title: "Thatched Villagers", meta: ["Kevin MacLeod, CC BY 4.0. 4 min 5 s.", "Folk village tune."], media: {audio: "audio/thatched_villagers.ogg"} } ] },
+    { id: "sfx", name: "10. Sound effects style", sub: "Press Play reel: menu click, step, gather, bump, patch bought.",
+      options: [
+        { title: "Cloth and leather", meta: ["Kenney RPG Audio, CC0.", "Page flips, soft steps, cloth rustle, a leather thump, coins."], media: {reel: ["rpg-audio_bookFlip3","rpg-audio_footstep00","rpg-audio_cloth1","rpg-audio_dropLeather","rpg-audio_handleCoins"]}, rec: true },
+        { title: "Soft interface pops", meta: ["Kenney Interface Sounds, CC0.", "Clean clicks, plucks and chimes."], media: {reel: ["interface-sounds_click_001","interface-sounds_pluck_001","interface-sounds_drop_001","interface-sounds_error_001","interface-sounds_confirmation_001"]} },
+        { title: "Made stand-ins (now)", meta: ["Three made beeps: click, pick and talk blip."], media: {reel: ["click.wav","pick.wav","blip.wav"]} } ] },
+    { id: "calm", name: "11. Calm level", sub: "What a mistake costs.",
+      options: [
+        { title: "Light combat, soft fail (now)", meta: ["Hearts at zero sends the doll home with everything kept."], media: {}, rec: true },
+        { title: "No foes at all", meta: ["Bunnies, moths and snippers leave the game."], media: {} } ] },
+    { id: "controls", name: "12. Controls on a phone", sub: "Xbox and keyboard stay standard.",
+      options: [
+        { title: "Drag left half to walk, Act button (now)", meta: ["Bag and Build above Act. Menu, Map and Book at the top right."], media: {img: "img/controls_now.jpg"}, rec: true },
+        { title: "Tap to walk there", meta: ["Tap a spot and the doll walks to it. Tap a thing to gather it."], media: {} } ] },
+    { id: "tagline", name: "13. Tagline", sub: "One line on the game page and Shelf card.",
+      options: [
+        { title: "Stitch an island together, one patch at a time (now)", meta: [], media: {}, rec: true },
+        { title: "Gather, sew and grow a quilt island", meta: [], media: {} },
+        { title: "A rag doll, a needle and a whole quilt to fill", meta: [], media: {} } ] },
+    { id: "name", name: "14. Name", sub: "The word Patchwork is also a known board game on the stores. A full name check runs on the name you keep. Backups are unchecked.",
+      options: [
+        { title: "Keep Patchwork Isle (now)", meta: ["No game of this name turned up on 2026-12-04."], media: {}, rec: true },
+        { title: "Thimble Isle", meta: [], media: {} },
+        { title: "Button Meadow", meta: [], media: {} },
+        { title: "Stitchland", meta: [], media: {} } ] },
+    { id: "next", name: "15. After 0.3", sub: "What the release after this one should be.",
+      options: [
+        { title: "A second quilt: the Denim Sea", meta: ["Boats, fish and salt. A new biome."], media: {}, rec: true },
+        { title: "More of the Meadow", meta: ["Decor, farm animals and a daily patch."], media: {} },
+        { title: "Pause again after 0.3", meta: [], media: {} } ] } ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    if(md.reel){const b=document.createElement('button');b.textContent='\u25B6 Play reel';b.style.margin='8px 0';b.onclick=async()=>{for(const f of md.reel){const a=new Audio('audio/'+(f.includes('.')?f:f+'.ogg'));await new Promise(r=>{a.onended=r;a.onerror=r;a.play().catch(r)});await new Promise(r=>setTimeout(r,450))}};c.appendChild(b)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
