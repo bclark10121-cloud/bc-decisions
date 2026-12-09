@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saffron Drift: the art pass</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const SCENES = {};
+const DECISION = {
+ "title": "Saffron Drift: the art pass",
+ "intro": "Pick the look for the landmarks, the ruins, the people and the icon. These are fast drafts in the game's style block. Your picks get redrawn as final reference art, then built as low-poly models.",
+ "note": "Every model keeps the climbable shapes the game has now. Picks go into the game's art plan and art_src/reference. Drafts cost about $0.57.",
+ "label": "Saffron Drift art pass",
+ "questions": [
+  {
+   "id": "tower",
+   "name": "The Leaning Tower",
+   "sub": "About 60 m tall with two ledges and a roof you stand on. The model keeps today's climbable shape.",
+   "options": [
+    {
+     "title": "Tower A",
+     "meta": [
+      "Upright, ledges as thin bands",
+      "Lots of ruins round the foot"
+     ],
+     "media": {
+      "img": "img/tower1.jpg"
+     }
+    },
+    {
+     "title": "Tower B",
+     "meta": [
+      "The clearest lean and the widest ledges",
+      "Patched blocks with teal tiles"
+     ],
+     "media": {
+      "img": "img/tower2.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Tower C",
+     "meta": [
+      "Tall and slim, on a rocky rise",
+      "Lean barely shows"
+     ],
+     "media": {
+      "img": "img/tower3.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ship",
+   "name": "The Buried Ship",
+   "sub": "About 64 m long, walkable deck, a mast with a lookout on top.",
+   "options": [
+    {
+     "title": "Ship A",
+     "meta": [
+      "Flat in the sand, ruins and arches around"
+     ],
+     "media": {
+      "img": "img/ship1.jpg"
+     }
+    },
+    {
+     "title": "Ship B",
+     "meta": [
+      "Bow up out of a dune, the strongest silhouette",
+      "Deck tilted, torn coral sail"
+     ],
+     "media": {
+      "img": "img/ship2.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Ship C",
+     "meta": [
+      "Low and half sunk, the mast reads most"
+     ],
+     "media": {
+      "img": "img/ship3.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "falls",
+   "name": "The Dry Falls and the Oasis",
+   "sub": "A 40 m cliff with the fire bowls on the lip, the ramp up the south side and the pool at the foot.",
+   "options": [
+    {
+     "title": "Falls A",
+     "meta": [
+      "Striped cliff with a dry fall line",
+      "Ramp is a big slab"
+     ],
+     "media": {
+      "img": "img/falls1.jpg"
+     }
+    },
+    {
+     "title": "Falls B",
+     "meta": [
+      "Carved stairs up the side, pool and palms at the foot",
+      "Reads best as a place to climb"
+     ],
+     "media": {
+      "img": "img/falls2.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Falls C",
+     "meta": [
+      "Simple layered mesa, easiest to model",
+      "Ramp is a thin path"
+     ],
+     "media": {
+      "img": "img/falls3.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ruins",
+   "name": "The ruins kit",
+   "sub": "The eight small ruins: a broken wall, a statue, wind vanes, a pillar and an empty camp.",
+   "options": [
+    {
+     "title": "Ruins A",
+     "meta": [
+      "Weathered, half buried"
+     ],
+     "media": {
+      "img": "img/ruins1.jpg"
+     }
+    },
+    {
+     "title": "Ruins B",
+     "meta": [
+      "Plain and spare, thin pillar"
+     ],
+     "media": {
+      "img": "img/ruins2.jpg"
+     }
+    },
+    {
+     "title": "Ruins C",
+     "meta": [
+      "Clearest shapes: carved pillar, spinning vanes",
+      "Each prop reads alone"
+     ],
+     "media": {
+      "img": "img/ruins3.jpg"
+     },
+     "rec": true
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "name": "The people at camp",
+   "sub": "The look for Elder Suna, the five keepers, Taro, Ilo and Noor. The order on the picture is a draft.",
+   "options": [
+    {
+     "title": "People A",
+     "meta": [
+      "Softer colors, closer to the palette"
+     ],
+     "media": {
+      "img": "img/people1.jpg"
+     }
+    },
+    {
+     "title": "People B",
+     "meta": [
+      "Bolder, every person a different shape",
+      "The star robe fits Sef the stargazer"
+     ],
+     "media": {
+      "img": "img/people2.jpg"
+     },
+     "rec": true
+    }
+   ]
+  },
+  {
+   "id": "route",
+   "name": "How the people are built",
+   "sub": "Rule G8.5 makes people in Meshy from Gemini views. Meshy runs in your Chrome.",
+   "options": [
+    {
+     "title": "Meshy for all nine",
+     "meta": [
+      "Best look, each person their own model",
+      "About 400 Meshy credits"
+     ],
+     "media": {}
+    },
+    {
+     "title": "Meshy for six, recolors for three",
+     "meta": [
+      "Elder Suna and the five keepers get their own model",
+      "Taro, Ilo and Noor reuse a body with new colors",
+      "About 270 credits"
+     ],
+     "media": {},
+     "rec": true
+    },
+    {
+     "title": "One Meshy body, recolored",
+     "meta": [
+      "Everyone shares one shape with a hat, staff or bag",
+      "About 45 credits"
+     ],
+     "media": {}
+    },
+    {
+     "title": "Low-poly people built in Blender",
+     "meta": [
+      "No credits, flat colors to match the landmarks",
+      "Simpler than the rider"
+     ],
+     "media": {}
+    }
+   ]
+  },
+  {
+   "id": "icon",
+   "name": "The APK icon",
+   "sub": "Replaces the icon drawn in code (G6.10). Android crops it to a circle or a rounded square.",
+   "options": [
+    {
+     "title": "Icon A",
+     "meta": [
+      "Rounded frame baked in, would be cut twice"
+     ],
+     "media": {
+      "img": "img/icon1.jpg"
+     }
+    },
+    {
+     "title": "Icon B",
+     "meta": [
+      "Full square, crops cleanly on any phone"
+     ],
+     "media": {
+      "img": "img/icon2.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Icon C",
+     "meta": [
+      "Bright dunes, rounded corners baked in"
+     ],
+     "media": {
+      "img": "img/icon3.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "order",
+   "name": "Release order",
+   "sub": "Each release ships in a day under the short gate.",
+   "options": [
+    {
+     "title": "Landmarks in 0.11.0, people and icon in 0.12.0",
+     "meta": [
+      "Two small releases",
+      "You see the new world sooner"
+     ],
+     "media": {},
+     "rec": true
+    },
+    {
+     "title": "Everything in 0.11.0",
+     "meta": [
+      "One bigger release, more Meshy work before you see anything"
+     ],
+     "media": {}
+    }
+   ]
+  }
+ ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
