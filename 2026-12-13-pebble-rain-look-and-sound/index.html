@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Rain: look and sound</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&family=Kiwi+Maru:wght@500&family=Yeseva+One&family=DynaPuff:wght@600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:34px 10px;text-align:center;background:linear-gradient(#2b2148,#7a4a6e 62%,#2c4a5e 62%);color:#fbf3e4;font-size:40px;line-height:1.1;text-shadow:0 2px 0 #2a1f3d}
+.fontbox small{display:block;font:600 12px Inter,sans-serif;color:#e9dcef;text-shadow:none;margin-top:10px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const NAME = "Pebble Rain";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const P = {sky1:'#2b2148', sky2:'#7a4a6e', sky3:'#d98a8f', water1:'#2c4a5e', water2:'#16303d',
+  stone:'#e6dfcf', stoneEdge:'#9c9484', pink:'#f4a6c0', pinkDark:'#c96b8e', gold:'#f2c14b', green:'#5f9a6a', reed:'#3e6d4a'};
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+
+function pond(g, t, w, h, opt = {}) {
+  const wl = h * 0.64;
+  let s = g.createLinearGradient(0, 0, 0, wl);
+  s.addColorStop(0, P.sky1); s.addColorStop(0.6, P.sky2); s.addColorStop(1, P.sky3);
+  g.fillStyle = s; g.fillRect(0, 0, w, wl);
+  if (opt.moon !== undefined) {
+    const my = wl - opt.moon * h * 0.5;
+    const mg = g.createRadialGradient(w * 0.5, my, 4, w * 0.5, my, 70);
+    mg.addColorStop(0, 'rgba(255,246,226,.55)'); mg.addColorStop(1, 'rgba(255,246,226,0)');
+    g.fillStyle = mg; g.beginPath(); g.arc(w * 0.5, my, 70, 0, 7); g.fill();
+    g.fillStyle = '#fbf3e0'; g.beginPath(); g.arc(w * 0.5, my, 30, 0, 7); g.fill();
+  }
+  let wv = g.createLinearGradient(0, wl, 0, h);
+  wv.addColorStop(0, P.water1); wv.addColorStop(1, P.water2);
+  g.fillStyle = wv; g.fillRect(0, wl, w, h - wl);
+  g.strokeStyle = 'rgba(217,138,143,.25)'; g.lineWidth = 2;
+  for (let i = 0; i < 6; i++) { const y = wl + 8 + i * 13, x = (i * 70 + t * 6) % (w + 120) - 60; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 60 - i * 5, y); g.stroke(); }
+  // reeds that sway
+  for (const side of [0, 1]) for (let i = 0; i < 7; i++) {
+    const bx = side ? w - 8 - i * 9 : 8 + i * 9, top = h * (0.18 + rnd(i + side * 9) * 0.25), sway = Math.sin(t * 1.3 + i + side) * 6;
+    g.strokeStyle = i % 2 ? P.reed : '#4f7d52'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(bx, h); g.quadraticCurveTo(bx, (h + top) / 2, bx + sway, top); g.stroke();
+    if (i % 3 === 0) { g.fillStyle = '#6b4a3a'; g.fillRect(bx + sway - 2, top, 4, 14); }
+  }
+  return wl;
+}
+
+function stones(w, h) {
+  const out = [];
+  for (let r = 0; r < 4; r++) {
+    const n = 9 - (r % 2), y = h * 0.2 + r * h * 0.095;
+    for (let k = 0; k < n; k++) {
+      const x = w * 0.5 + (k - (n - 1) / 2) * w * 0.075 + (rnd(r * 20 + k) - 0.5) * 4;
+      out.push({x, y: y + Math.abs(k - (n - 1) / 2) * -2.5, bud: (r * 7 + k * 3) % 5 === 1, gold: r === 2 && k === 2});
+    }
+  }
+  return out;
+}
+
+function stone(g, s, lit) {
+  g.fillStyle = s.gold ? P.gold : lit ? '#fff6d8' : P.stone;
+  g.strokeStyle = s.gold ? '#a8761f' : P.stoneEdge; g.lineWidth = 1.2;
+  g.beginPath(); g.ellipse(s.x, s.y, 9, 7, 0, 0, 7); g.fill(); g.stroke();
+  if (lit) { g.fillStyle = 'rgba(255,240,190,.35)'; g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.fill(); }
+}
+
+function lotus(g, x, y, open) {
+  const o = ease(open);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * (0.25 + 0.4 * o), len = 9 + 3 * o;
+    g.save(); g.translate(x, y + 3); g.rotate(a + Math.PI / 2);
+    g.fillStyle = P.pink; g.strokeStyle = P.pinkDark; g.lineWidth = 0.8;
+    g.beginPath(); g.ellipse(0, -len * 0.6, 3.6 + 1.4 * o, len * 0.6, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  if (o > 0.4) { g.fillStyle = P.gold; g.beginPath(); g.arc(x, y + 2, 2.6 * o, 0, 7); g.fill(); }
+}
+
+function dragonfly(g, t, w, h) {
+  const x = w * 0.5 + Math.sin(t * 0.7) * w * 0.35 + Math.sin(t * 2.3) * 12, y = h * 0.14 + Math.sin(t * 1.1) * 14;
+  g.fillStyle = '#3f8fb0'; g.fillRect(x - 7, y - 1, 14, 2);
+  g.fillStyle = 'rgba(200,230,255,.7)';
+  const f = Math.sin(t * 40) * 2;
+  g.beginPath(); g.ellipse(x - 2, y - 3 - f, 6, 2, -0.4, 0, 7); g.ellipse(x - 2, y + 3 + f, 6, 2, 0.4, 0, 7); g.fill();
+}
+
+function ring(g, x, y, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(230,240,245,${0.6 * (1 - k)})`; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, y, 6 + 30 * k, 2 + 8 * k, 0, 0, 7); g.stroke();
+}
+
+function pebble(g, x, y) {
+  const gl = g.createRadialGradient(x, y, 1, x, y, 12);
+  gl.addColorStop(0, 'rgba(255,250,240,.9)'); gl.addColorStop(1, 'rgba(255,250,240,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill();
+  g.fillStyle = '#fbf7ef'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+}
+
+const SCENES = {
+  // A: the brief's scene. The spout tips, one pebble clicks down the stones and a wave of blooms spreads.
+  spout(g, t, w, h) {
+    const T = t % 8, wl = pond(g, t, w, h), st = stones(w, h);
+    const tip = T < 1 ? ease(T) : T < 1.6 ? 1 - ease((T - 1) / 0.6) : 0;
+    const path = [[w * 0.5, h * 0.12], [st[4].x, st[4].y - 7], [st[13].x, st[13].y - 7], [st[21].x, st[21].y - 7], [st[29].x, st[29].y - 7], [w * 0.52, wl + 6]];
+    const t0 = 1.0, seg = 0.32, k = (T - t0) / seg;
+    const hit = Math.floor(k);
+    st.forEach((s, i) => {
+      const d = Math.hypot(s.x - path[1][0], s.y - path[1][1]);
+      const open = s.bud ? ease((T - 1.5 - d / 120)) * (T < 7.2 ? 1 : 1 - ease((T - 7.2) / 0.7)) : 0;
+      if (s.bud) lotus(g, s.x, s.y, open); else stone(g, s, [4, 13, 21, 29].includes(i) && k >= [4, 13, 21, 29].indexOf(i) + 1 && T < 6);
+    });
+    // the bamboo spout
+    g.save(); g.translate(w * 0.5, 0); g.rotate(0.15 + tip * 0.35);
+    g.fillStyle = '#7fa65a'; g.fillRect(-7, -10, 14, h * 0.12 + 10); g.fillStyle = '#5c7f3f'; g.fillRect(-7, h * 0.05, 14, 3); g.restore();
+    if (k >= 0 && k < path.length - 1) {
+      const a = path[hit], b = path[hit + 1], f = k - hit;
+      pebble(g, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f * f - Math.sin(f * Math.PI) * 6);
+    }
+    ring(g, w * 0.52, wl + 6, (T - t0 - seg * 5) / 1.5);
+    ring(g, w * 0.3, wl + 30, ((t * 0.4) % 1));
+    dragonfly(g, t, w, h);
+  },
+  // B: the moon rises and the buds open as its light reaches them.
+  moon(g, t, w, h) {
+    const T = t % 9, rise = ease(T / 4) * (T < 8 ? 1 : 1 - ease((T - 8) / 1));
+    const wl = pond(g, t, w, h, {moon: rise}), st = stones(w, h), my = wl - rise * h * 0.5;
+    st.forEach(s => {
+      const lightReach = rise * h * 0.9 - Math.hypot(s.x - w * 0.5, s.y - my);
+      if (s.bud) lotus(g, s.x, s.y, ease(lightReach / 60)); else stone(g, s, false);
+    });
+    g.fillStyle = 'rgba(251,243,224,.12)'; g.fillRect(w * 0.5 - 20, wl, 40, h - wl);
+    ring(g, w * 0.5, wl + 20, (t * 0.35) % 1); ring(g, w * 0.72, wl + 40, (t * 0.35 + 0.5) % 1);
+    dragonfly(g, t, w, h);
+  },
+  // C: a soft shower of pebbles sweeps across the pond. Each one sets off a ring and a bloom.
+  shower(g, t, w, h) {
+    const T = t % 8, wl = pond(g, t, w, h), st = stones(w, h);
+    const front = ease(T / 5) * (w + 80) - 40;
+    st.forEach(s => {
+      if (s.bud) lotus(g, s.x, s.y, ease((front - s.x) / 50) * (T < 7 ? 1 : 1 - ease((T - 7) / 1)));
+      else stone(g, s, Math.abs(front - s.x) < 18);
+    });
+    for (let i = 0; i < 40; i++) {
+      const x0 = rnd(i) * w, life = (T * 1.1 + rnd(i + 50)) % 1, x = x0;
+      if (Math.abs(x - front) > 90) continue;
+      const y = life * (wl + 6);
+      g.fillStyle = 'rgba(251,247,239,.85)'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill();
+      ring(g, x, wl + 6 + rnd(i + 9) * 20, (life - 0.85) / 0.15 * 0.5);
+    }
+    dragonfly(g, t, w, h);
+  },
+};
+
+const DECISION = {
+  title: "Pebble Rain: look and sound",
+  intro: "Pick how Pebble Rain (N66) looks and sounds. Look first, then sound and feel, then what comes after the first area. One pick per question. Your picks become the 0.1 build briefs.",
+  note: "Pictures marked Sketch are painted with Gemini in the approved art style or drawn in code. The chosen ones get painted properly for the game. The start screens are moving sketches drawn in code. Each sound effect reel plays a menu click, the spout tipping, six stone hits rising in pitch with buds blooming on the third and sixth, the gold stone split, two more hits, the lily pad catch and the finale bloom. They are stand-ins made in code. All six music tracks are Kevin MacLeod (incompetech.com, CC BY 4.0) from the Patch.gg library, none used by another game. Each plays its first 75 seconds. Marked (now): what you approved with the brief. Dropped: Backup name, since you picked Pebble Rain. After you paste your picks I write them into the game's DECISIONS.md and CLAUDE.md, then write the 0.1 build briefs.",
+  label: "Pebble Rain look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10). Each card shows it big, at home screen size and tiny.",
+      options: [
+        { title: "Lotus bloom", rec: true, media: {img: I('icon_a')}, meta: ["A lotus bursts open as a pebble taps it", "Boldest at tiny size: one big pink flower. Sketch"] },
+        { title: "Bamboo spout", media: {img: I('icon_b')}, meta: ["The spout drops a pebble toward a lotus at sunset", "Says how you play. A little busier when tiny. Sketch"] },
+        { title: "Pebble shower", media: {img: I('icon_c')}, meta: ["A shower of pebbles falls on a lily pad", "Says the name. The pebbles vanish when tiny. Sketch"] } ] },
+    { id: "hero", name: "The pebble", sub: "The ball you drop is the hero of the game (G8.6). It must stand out from the pale stones at dusk.",
+      options: [
+        { title: "Moonstone", rec: true, media: {img: I('hero_a')}, meta: ["Pearly white with a soft glow and a pink and blue sheen", "Glows, so you never lose it against the cream stones. Sketch"] },
+        { title: "River pebble", media: {img: I('hero_b')}, meta: ["Smooth grey-blue with a crisp highlight", "The most natural. Darker against the water. Sketch"] },
+        { title: "Jade", media: {img: I('hero_c')}, meta: ["Deep green with a thin gold band", "The richest. Close to the lily pad green. Sketch"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one big slow move (G5.21). No frogs or fireflies, so it stays apart from Keeper of the Hollow.",
+      options: [
+        { title: "The spout at dusk (now)", rec: true, media: {draw: 'spout'}, meta: ["From the brief: the spout tips, one pebble clicks down the stones and a wave of blooms spreads", "Ambient: reeds sway, a dragonfly darts, rings spread. Sketch"] },
+        { title: "Moonrise", media: {draw: 'moon'}, meta: ["A pale moon rises behind the stones and each bud opens as its light arrives", "The calmest. No pebble on the start screen. Sketch"] },
+        { title: "Pebble shower", media: {draw: 'shower'}, meta: ["A soft shower of pebbles sweeps across the pond and the buds bloom behind it", "Says the name the most. Busiest of the three. Sketch"] } ] },
+    { id: "colors", name: "Menu and page colors", sub: "Menu buttons, the talk box and the colors of the game page (G1.13). The top button shows the focus color.",
+      options: [
+        { title: "Dusk violet and gold", rec: true, media: {img: I('colors_a')}, meta: ["Deep violet panels, gold focus, cream text", "Matches the dusk sky. Sketch"] },
+        { title: "Pond teal and cream", media: {img: I('colors_b')}, meta: ["Cream panels, teal buttons, pink focus", "The lightest and brightest. Sketch"] },
+        { title: "Lotus pink and plum", media: {img: I('colors_c')}, meta: ["Plum panels, pink buttons, cream focus", "The warmest and sweetest. Sketch"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Kiwi Maru", rec: true, media: {font: "Kiwi Maru"}, meta: ["Soft rounded strokes, like smooth stones", "Calm and friendly. Fits the pebbles"] },
+        { title: "Yeseva One", media: {font: "Yeseva One"}, meta: ["An elegant high contrast serif", "Feels like a storybook cover"] },
+        { title: "DynaPuff", media: {font: "DynaPuff"}, meta: ["Round and bubbly", "The most playful of the three"] } ] },
+    { id: "art", name: "Art direction", sub: "How every picture in the game is painted (G8.6). Each card shows the same board in that look.",
+      options: [
+        { title: "Storybook paint (now)", rec: true, media: {img: I('art_a')}, meta: ["Soft painted 2D, clean shapes, gentle gradients", "The style block you approved with the brief. Sketch"] },
+        { title: "Watercolor", media: {img: I('art_b')}, meta: ["Loose watercolor on paper with soft edges", "Prettiest still, harder to keep stones crisp in play. Sketch"] },
+        { title: "Paper cut", media: {img: I('art_c')}, meta: ["Layered colored card with soft shadows", "Crafty and bold, a little busier. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Painted sketches until real screenshots exist.",
+      options: [
+        { title: "The big bloom", rec: true, media: {img: I('shelf_3')}, meta: ["The finale: the whole pond in bloom as the last bud is hit", "The most color and the payoff. Sketch"] },
+        { title: "Mid-bounce", media: {img: I('shelf_1')}, meta: ["The pebble halfway down with a trail of lit stones", "Shows how you play. Sketch"] },
+        { title: "The split", media: {img: I('shelf_2')}, meta: ["The gold stone splits the pebble in two", "The most action. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). Calm and warm.",
+      options: [
+        { title: "Water Lily", rec: true, media: {audio: A('water_lily')}, meta: ["Simple and elegant. Relaxed and calming", "2:24. The name fits the pond"] },
+        { title: "Enchanted Journey", media: {audio: A('enchanted_journey')}, meta: ["A harp solo. Bright, calming and a little magical", "4:30. The most storybook"] },
+        { title: "Dreamy Flashback", media: {audio: A('dreamy_flashback')}, meta: ["Bouncy repeating arpeggios with a dreamy feel", "2:07. The most upbeat"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays quietly under the stone clicks while you play. Must differ from the start screen music.",
+      options: [
+        { title: "Kalimba Relaxation Music", rec: true, media: {audio: A('kalimba_relaxation_music')}, meta: ["Kalimba. Calming and relaxed", "7:08. Long, so it rarely repeats. Matches the brief"] },
+        { title: "Clear Waters", media: {audio: A('clear_waters')}, meta: ["A simple, light solo. Calming", "2:08. Lots of space for the sound effects"] },
+        { title: "Water Droplets on the River", media: {audio: A('water_droplets_on_the_river')}, meta: ["A gentle 6/8 piece. Bright and uplifting", "1:45. The happiest of the three"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of the board (G5.28). Stone hits rise in pitch as one pebble keeps bouncing.",
+      options: [
+        { title: "Stone and kalimba", rec: true, media: {audio: A('sfx_stone')}, meta: ["A soft stone click with a kalimba note on every hit", "Matches the kalimba music. Stand-in"] },
+        { title: "Glass and bells", media: {audio: A('sfx_glass')}, meta: ["Glassy tinks and ringing bells", "The brightest and most magical. Stand-in"] },
+        { title: "Wood and water", media: {audio: A('sfx_wood')}, meta: ["Wooden tocks and water plinks", "The earthiest and most like a real pond. Stand-in"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "No foes. The only way to fail is running out of pebbles. This sets what that costs.",
+      options: [
+        { title: "Keep the blooms (now)", rec: true, meta: ["Run out and the bloomed buds stay. Pick three more pebbles or retry the board", "From the brief. A little tension, nothing lost"] },
+        { title: "Pebbles come back", meta: ["Lily pad catches and every five blooms give a pebble back, so running out is rare", "Calmer, with the same three more pebbles choice if it happens"] },
+        { title: "Never run out", meta: ["Pebbles never run out. Your score counts how few you used", "The calmest. No tension at all"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. Xbox and keyboard stay standard (G5.8): stick or mouse to aim, A or click to drop.",
+      options: [
+        { title: "Drag to aim, tap Drop (now)", rec: true, media: {img: I('controls_a')}, meta: ["Drag anywhere to turn the spout, then tap the Drop button", "From the brief. No drops by accident. Sketch"] },
+        { title: "Drag and lift", media: {img: I('controls_b')}, meta: ["Drag to aim, lift your finger to drop", "One move, faster. Easy to drop by accident. Sketch"] },
+        { title: "Tap to aim, tap again", media: {img: I('controls_c')}, meta: ["Tap a spot to point the spout there, tap it again to drop", "One thumb, slower to fine tune. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "Drop a pebble and bloom the pond.", rec: true, meta: ["Says the loop, calm"] },
+        { title: "Aim, drop and watch the lotus bloom.", meta: ["Says how to play"] },
+        { title: "A calm rain of pebbles on a lotus pond.", meta: ["The calmest, says the name"] } ] },
+    { id: "next", name: "After The Lotus Pond", sub: "The next area once you say the first area feels right (G4.13). It reuses the first area's code and art rules.",
+      options: [
+        { title: "Bamboo Grove", rec: true, meta: ["Boards among bamboo stalks, with bamboo gates that swing open and shut", "New moving pieces, same dusk light"] },
+        { title: "Moon Garden", meta: ["Night boards where stones glow only after a pebble touches them", "A new look, the same pieces"] },
+        { title: "Waterfall Steps", meta: ["Tall boards with a current that pushes the pebble sideways", "The biggest change to how bounces feel"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
