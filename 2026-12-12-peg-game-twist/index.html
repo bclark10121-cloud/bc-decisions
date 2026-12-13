@@ -115,7 +115,7 @@ function(S,g,w,h){const L=S.lure,c=S.cam;g.save();g.translate(0,-c);
   g.fillStyle='#8a5a32';g.beginPath();g.moveTo(118,S.sea-12);g.lineTo(180,S.sea-12);g.lineTo(170,S.sea+2);g.lineTo(128,S.sea+2);g.fill();
   g.fillStyle='#f1d3a0';g.beginPath();g.arc(150,S.sea-24,5,0,TAU);g.fill();g.fillStyle='#e0673a';g.fillRect(146,S.sea-19,8,8);
   g.strokeStyle='#d8c9a8';g.lineWidth=2;g.beginPath();g.moveTo(154,S.sea-16);g.lineTo(186,14);g.stroke();
-  for(const k of S.cor){g.fillStyle=k.c;g.beginPath();g.arc(k.x,k.y,7,0,TAU);g.arc(k.x-5,k.y-5,3.5,0,TAU);g.arc(k.x+5,k.y-6,3,0,TAU);g.fill()}
+  g.lineCap='round';for(const k of S.cor){g.fillStyle=k.c;g.strokeStyle=k.c;g.lineWidth=2.6;g.beginPath();g.arc(k.x,k.y+1,6,0,TAU);g.fill();g.beginPath();g.moveTo(k.x,k.y);g.lineTo(k.x-7,k.y-9);g.lineTo(k.x-9,k.y-13);g.moveTo(k.x,k.y);g.lineTo(k.x+1,k.y-12);g.moveTo(k.x,k.y);g.lineTo(k.x+7,k.y-8);g.lineTo(k.x+10,k.y-11);g.stroke()}
   for(const f of S.fish){const s=f.big,d=f.hook?1:f.dir;g.fillStyle=f.c;g.beginPath();g.ellipse(f.x,f.y,8*s,4.5*s,0,0,TAU);g.fill();
     g.beginPath();g.moveTo(f.x-d*7*s,f.y);g.lineTo(f.x-d*13*s,f.y-5*s);g.lineTo(f.x-d*13*s,f.y+5*s);g.fill();
     g.fillStyle='#1b1608';g.beginPath();g.arc(f.x+d*4*s,f.y-1,1.2,0,TAU);g.fill();
