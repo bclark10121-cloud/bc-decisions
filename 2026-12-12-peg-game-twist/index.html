@@ -81,7 +81,7 @@ function paintDraw(S,g,w,h){const [fx,fy,fw,fh]=S.f;
   if(S.phase==='fly'){S.trail.forEach((p,i)=>{g.globalAlpha=i/S.trail.length*.7;g.beginPath();g.arc(p[0],p[1],3,0,TAU);g.fillStyle=p[2];g.fill()});g.globalAlpha=1;
     const b=S.ball;g.beginPath();g.arc(b.x,b.y,b.r+1,0,TAU);g.fillStyle=b.c;g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke()}
   const left=S.dots.filter(d=>d.k&&!d.on).length;
-  label(g,'Room 1',14,46,12,'#a9a2b8');label(g,'Painting 3',14,64,13);
+  label(g,'Room 1',14,h-30,12,'#a9a2b8');label(g,'Painting 3',14,h-12,13);
   label(g,'Balls '+Math.max(0,PAINT_BALLS-S.shot),fx+fw+16,46);label(g,'Key dots '+left,fx+fw+16,66,12,'#f2b84b');
   if(S.free>0)label(g,'Free ball!',fx+fw+16,90,12,'#e45d8a');
   if(S.phase==='bloom'&&S.pt>1.3)banner(g,w,h/2+8,'Painted in '+S.shot+' balls')
@@ -159,7 +159,7 @@ function towerDraw(S,g,w,h){const C=S.C,R=S.R,cx=w/2,top=30,bot=250;
   const [bkx,bkz]=proj((S.t*70)%C);if(bkz>0){g.fillStyle='#f2b84b';g.fillRect(bkx-10,bot-3,20,6)}
   if(S.phase==='fly'){const [bx,bz]=proj(S.ball.x);g.beginPath();g.arc(bx,S.ball.y,4.5,0,TAU);g.fillStyle='#fff';g.fill();g.fillStyle='#ffffff33';g.beginPath();g.arc(bx,S.ball.y,9,0,TAU);g.fill()}
   if(S.phase==='aim'){label(g,'◀  spin  ▶',cx,top+16,11,'#1b1608','center')}
-  label(g,'Balls '+Math.max(0,TOWER_BALLS-S.shot),14,46);label(g,'Targets '+S.peg.filter(p=>p.tg&&!p.gone).length,14,66,12,'#f28b3c');
+  label(g,'Balls '+Math.max(0,TOWER_BALLS-S.shot),14,h-28);label(g,'Targets '+S.peg.filter(p=>p.tg&&!p.gone).length,14,h-10,12,'#f28b3c');
   if(S.free>0)label(g,'Free ball!',w-14,46,12,'#f2b84b','right');
   label(g,'The Lighthouse',w-14,h-6,11,'#a9a2b8','right');
   if(S.phase==='done')banner(g,w,h/2,S.cleared?'Tower lit':'Retry in one tap')}
@@ -194,7 +194,7 @@ function orbitDraw(S,g,w,h){g.fillStyle='#070914';g.fillRect(0,0,w,h);
   if(S.phase==='aim'&&S.prev){g.fillStyle='#ffffff99';S.prev.forEach(p=>{g.beginPath();g.arc(p[0],p[1],1.6,0,TAU);g.fill()})}
   if(S.phase==='fly'){const b=S.ball,life=1-Math.max(0,S.pt-4.5)/1.5;S.trail.forEach((p,i)=>{g.globalAlpha=i/S.trail.length*.6*life;g.fillStyle='#7fe7ff';g.beginPath();g.arc(p[0],p[1],2.2,0,TAU);g.fill()});
     g.globalAlpha=life;g.fillStyle='#ffffff';g.beginPath();g.arc(b.x,b.y,4,0,TAU);g.fill();g.globalAlpha=1}
-  label(g,'Comets '+Math.max(0,ORBIT_BALLS-S.shot),14,22);label(g,'Gold moons '+S.moon.filter(m=>m.tg&&!m.gone).length,14,40,12,'#f2c14b');
+  label(g,'Comets '+Math.max(0,ORBIT_BALLS-S.shot),14,h-28);label(g,'Gold moons '+S.moon.filter(m=>m.tg&&!m.gone).length,14,h-10,12,'#f2c14b');
   label(g,'Home system',w-14,h-8,11,'#a9a2b8','right');
   if(S.phase==='done')banner(g,w,h/2+8,S.cleared?'System clear':'Retry in one tap')}
 SCENES.orbit=stepper(orbitInit,orbitStep,orbitDraw);
