@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Rain: Bamboo Grove</title>
+<!-- Decision page (G0.16), made from templates/decision-page/. Loads nothing from other sites. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Georgia,serif;margin:0 0 6px}h2{font:600 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px "Segoe UI",sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px "Segoe UI",sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}
+.wrap{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px "Segoe UI",sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving gate sketches, drawn in code ------------------------------------------
+const P = {sky1:'#3a2a5a', sky2:'#8a5a78', sky3:'#e0a080', water1:'#2c5a62', water2:'#173a44',
+  stone:'#e6dfcf', stoneEdge:'#9c9484', pink:'#f4a6c0', pinkDark:'#c96b8e', gold:'#f2c14b',
+  bamboo:'#8fb35e', bambooDark:'#5f8540', rope:'#efe3c4'};
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const out = x => { x = clamp(x); return 1 - (1 - x) * (1 - x) * (1 - x); };
+const WL = 250;                                  // water line
+const HINGE = [205, 160], GLEN = 90, OPEN = 78;  // the gate: hinge, length, open angle in degrees
+const STONES = [[150, 90], [190, 122], [300, 92], [345, 126], [118, 165], [375, 170], [155, 212], [340, 214], [250, 105]];
+const BUDS = [[250, 203], [278, 199]];
+
+function grove(g, t, w, h) {
+  let s = g.createLinearGradient(0, 0, 0, 60);
+  s.addColorStop(0, P.sky1); s.addColorStop(0.6, P.sky2); s.addColorStop(1, P.sky3);
+  g.fillStyle = s; g.fillRect(0, 0, w, 60);
+  let wv = g.createLinearGradient(0, 60, 0, h);
+  wv.addColorStop(0, P.water1); wv.addColorStop(1, P.water2);
+  g.fillStyle = wv; g.fillRect(0, 60, w, h - 60);
+  g.fillStyle = 'rgba(255,230,200,.10)'; g.fillRect(0, WL, w, 2);
+  for (const side of [0, 1]) for (let i = 0; i < 5; i++) {        // bamboo stalks that sway at the edges
+    const bx = side ? w - 10 - i * 13 : 10 + i * 13, sway = Math.sin(t * 0.9 + i * 1.7 + side) * 3;
+    g.strokeStyle = i % 2 ? P.bambooDark : P.bamboo; g.lineWidth = 6 - i * 0.6;
+    g.beginPath(); g.moveTo(bx, h); g.quadraticCurveTo(bx, h * 0.5, bx + sway, -5); g.stroke();
+    g.strokeStyle = 'rgba(40,60,30,.6)'; g.lineWidth = 1.5;
+    for (let k = 1; k < 6; k++) { const y = h - k * 48, x = bx + sway * (1 - y / h); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.stroke(); }
+  }
+}
+
+function stone(g, x, y) {
+  g.fillStyle = P.stone; g.strokeStyle = P.stoneEdge; g.lineWidth = 1.2;
+  g.beginPath(); g.ellipse(x, y, 9, 7, 0, 0, 7); g.fill(); g.stroke();
+}
+
+function lotus(g, x, y, open) {
+  const o = ease(open);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * (0.25 + 0.4 * o), len = 9 + 3 * o;
+    g.save(); g.translate(x, y + 3); g.rotate(a + Math.PI / 2);
+    g.fillStyle = P.pink; g.strokeStyle = P.pinkDark; g.lineWidth = 0.8;
+    g.beginPath(); g.ellipse(0, -len * 0.6, 3.6 + 1.4 * o, len * 0.6, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  if (o > 0.4) { g.fillStyle = P.gold; g.beginPath(); g.arc(x, y + 2, 2.6 * o, 0, 7); g.fill(); }
+}
+
+function pole(g, x, y, len, deg, thick) {
+  g.save(); g.translate(x, y); g.rotate(deg * Math.PI / 180);
+  g.fillStyle = P.bamboo; g.strokeStyle = P.bambooDark; g.lineWidth = 1.2;
+  g.beginPath(); g.roundRect(0, -thick / 2, len, thick, thick / 2); g.fill(); g.stroke();
+  g.strokeStyle = P.bambooDark; g.lineWidth = 2;
+  for (let k = 1; k < 3; k++) { const px = len * k / 3; g.beginPath(); g.moveTo(px, -thick / 2); g.lineTo(px, thick / 2); g.stroke(); }
+  g.restore();
+}
+
+function pocket(g, gateDeg) {
+  pole(g, 205, 165, 52, 90, 6);                   // the two stakes that make the pocket walls
+  pole(g, 297, 165, 52, 90, 6);
+  pole(g, HINGE[0], HINGE[1], GLEN, gateDeg, 10); // the gate
+  g.fillStyle = P.rope; g.beginPath(); g.arc(HINGE[0], HINGE[1], 5, 0, 7); g.fill();
+  g.strokeStyle = '#a8946a'; g.lineWidth = 1; g.stroke();
+}
+
+function spout(g, tip) {
+  g.save(); g.translate(240, 0); g.rotate(tip * 0.25);
+  g.fillStyle = '#7fa65a'; g.fillRect(-7, -10, 14, 34); g.fillStyle = '#5c7f3f'; g.fillRect(-7, 12, 14, 3); g.restore();
+}
+
+function pebble(g, x, y) {
+  const gl = g.createRadialGradient(x, y, 1, x, y, 12);
+  gl.addColorStop(0, 'rgba(235,245,255,.7)'); gl.addColorStop(1, 'rgba(235,245,255,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill();
+  g.fillStyle = '#8fa3b5'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
+  g.strokeStyle = '#e8eef5'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 1.8, y - 1.8, 1.6, 0, 7); g.fill();
+}
+
+function ring(g, x, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(230,240,245,${0.6 * (1 - k)})`; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, WL + 4, 6 + 26 * k, 2 + 6 * k, 0, 0, 7); g.stroke();
+}
+
+function guide(g, pts) {
+  g.fillStyle = 'rgba(251,243,228,.75)';
+  for (const [x, y] of pts) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+}
+
+function caption(g, w, h, text) {
+  if (!text) return;
+  g.font = '600 13px "Segoe UI",sans-serif';
+  const tw = g.measureText(text).width;
+  g.fillStyle = 'rgba(10,8,20,.72)'; g.beginPath(); g.roundRect(w / 2 - tw / 2 - 10, h - 30, tw + 20, 22, 8); g.fill();
+  g.fillStyle = '#fbf3e4'; g.textAlign = 'center'; g.fillText(text, w / 2, h - 14); g.textAlign = 'left';
+}
+
+function fade(g, w, h, T, cycle) {
+  const a = Math.max(clamp((T - (cycle - 0.7)) / 0.7), 1 - clamp(T / 0.35));
+  if (a > 0) { g.fillStyle = `rgba(20,18,28,${a})`; g.fillRect(0, 0, w, h); }
+}
+
+// One drop that hits the shut gate and bounces off to the right. Returns the pebble spot or null.
+function bounceOff(T, t0) {
+  const f = (T - t0) / 1.0;
+  if (f < 0) return null;
+  if (f <= 1) return [240 + 22 * f, 28 + 118 * f * f];
+  const f2 = (T - t0 - 1.0) / 0.9;
+  if (f2 <= 1) return [262 + 90 * f2, 146 - 40 * f2 + 145 * f2 * f2];
+  return null;
+}
+const offGuide = () => { const p = []; for (let f = 0.08; f <= 1; f += 0.08) p.push([240 + 22 * f, 28 + 118 * f * f]); return p; };
+
+// One drop that goes into the open pocket, blooms both buds and falls out. Returns {p, b1, b2}.
+function inPocket(T, t0) {
+  const f = (T - t0) / 1.1, r = {p: null, b1: T - (t0 + 1.1), b2: T - (t0 + 1.5)};
+  if (f < 0) return r;
+  if (f <= 1) { r.p = [240 + 10 * f, 28 + 170 * f * f]; return r; }
+  const f3 = (T - t0 - 1.1) / 0.4;
+  if (f3 <= 1) { r.p = [250 + 28 * f3, 198 - 16 * Math.sin(Math.PI * f3)]; return r; }
+  const f4 = (T - t0 - 1.5) / 0.5;
+  if (f4 <= 1) r.p = [278 + 5 * f4, 198 + 52 * f4 * f4];
+  return r;
+}
+const inGuide = () => { const p = []; for (let f = 0.08; f <= 1; f += 0.07) p.push([240 + 10 * f, 28 + 170 * f * f]); return p; };
+// The straight-down guide, stopped where it meets the gate at angle a.
+const stopGuide = a => { const p = [], k = Math.tan(a * Math.PI / 180);
+  for (let f = 0.08; f <= 1; f += 0.07) { const x = 240 + 10 * f, y = 28 + 170 * f * f; if (y >= HINGE[1] + (x - HINGE[0]) * k - 7) break; p.push([x, y]); } return p; };
+
+function board(g, t, w, h, deg, buds) {
+  grove(g, t, w, h);
+  for (const [x, y] of STONES) stone(g, x, y);
+  BUDS.forEach(([x, y], i) => lotus(g, x, y, buds[i]));
+  pocket(g, deg);
+}
+
+const SCENES = {
+  // A: a hit swings the gate open and it stays open until hit again.
+  swing(g, t, w, h) {
+    const C = 10, T = t % C;
+    const deg = OPEN * out((T - 1.8) / 0.5);
+    const d2 = inPocket(T, 4.0);
+    board(g, t, w, h, deg, [d2.b1 > 0 ? clamp(d2.b1 / 0.4) : 0, d2.b2 > 0 ? clamp(d2.b2 / 0.4) : 0]);
+    spout(g, (T > 0.5 && T < 1.0) || (T > 3.7 && T < 4.2) ? 1 : 0);
+    if (T > 0.0 && T < 0.8) guide(g, offGuide());
+    if (T > 3.0 && T < 4.0) guide(g, inGuide());
+    const p1 = bounceOff(T, 0.8); if (p1) pebble(g, p1[0], p1[1]);
+    if (d2.p) pebble(g, d2.p[0], d2.p[1]);
+    ring(g, 352, (T - 2.7) / 1.2); ring(g, 283, (T - 6.0) / 1.2);
+    caption(g, w, h, T < 1.8 ? 'Aim at the gate' : T < 4.0 ? 'A hit swings it open' : T < 6.8 ? 'The next pebble gets in' : 'It stays open until hit again');
+    fade(g, w, h, T, C);
+  },
+  // B: the gate sways open and shut on a slow beat all the time. Drop when the guide shows the way in.
+  sway(g, t, w, h) {
+    const C = 12, T = t % C;
+    const swayDeg = x => OPEN * (1 - Math.cos(2 * Math.PI * x / 6)) / 2;
+    const deg = swayDeg(T);
+    const d2 = inPocket(T, 7.9);
+    board(g, t, w, h, deg, [d2.b1 > 0 ? clamp(d2.b1 / 0.4) : 0, d2.b2 > 0 ? clamp(d2.b2 / 0.4) : 0]);
+    spout(g, (T > 4.5 && T < 5.0) || (T > 7.6 && T < 8.1) ? 1 : 0);
+    if (T < 4.8) {   // the guide shows where the gate will be when a pebble dropped now gets there
+      const a = swayDeg(T + 1.0);
+      guide(g, a < 10 ? offGuide() : a > 65 ? inGuide() : stopGuide(a));
+    }
+    if (T > 6.9 && T < 7.9) guide(g, inGuide());
+    const p1 = bounceOff(T, 4.8); if (p1) pebble(g, p1[0], p1[1]);
+    if (d2.p) pebble(g, d2.p[0], d2.p[1]);
+    ring(g, 352, (T - 6.7) / 1.2); ring(g, 283, (T - 9.9) / 1.2);
+    caption(g, w, h, T < 2.4 ? 'The gate sways on a slow beat' : T < 4.8 ? 'The guide shows where it will be' : T < 6.8 ? 'Shut: the pebble bounces off' : 'Open: the pebble gets in');
+    fade(g, w, h, T, C);
+  },
+  // C: the gate holds still while a pebble falls and turns between drops.
+  turn(g, t, w, h) {
+    const C = 10, T = t % C;
+    const deg = OPEN * ease((T - 3.0) / 0.6) * (1 - ease((T - 7.2) / 0.6));
+    const d2 = inPocket(T, 4.4);
+    board(g, t, w, h, deg, [d2.b1 > 0 ? clamp(d2.b1 / 0.4) : 0, d2.b2 > 0 ? clamp(d2.b2 / 0.4) : 0]);
+    spout(g, (T > 0.1 && T < 0.6) || (T > 3.9 && T < 4.4) ? 1 : 0);
+    if (T < 0.6) guide(g, offGuide());
+    if (T > 3.6 && T < 4.4) guide(g, inGuide());
+    const p1 = bounceOff(T, 0.6); if (p1) pebble(g, p1[0], p1[1]);
+    if (d2.p) pebble(g, d2.p[0], d2.p[1]);
+    ring(g, 352, (T - 2.5) / 1.2); ring(g, 283, (T - 6.4) / 1.2);
+    caption(g, w, h, T < 2.6 ? 'Still while the pebble falls' : T < 3.8 ? 'Between drops it turns' : T < 6.6 ? 'The next pebble gets in' : T < 8.0 ? 'Then it turns back' : '');
+    fade(g, w, h, T, C);
+  },
+  // Still sketches of the Boards list for "When the grove opens".
+  openA(g, t, w, h) { boardsList(g, w, h, ['c', 'c', 'c', 'c', 'c'], ['o', 'l', 'l', 'l', 'l']); },
+  openB(g, t, w, h) { boardsList(g, w, h, ['o', 'l', 'l', 'l', 'l'], ['o', 'l', 'l', 'l', 'l']); },
+  openC(g, t, w, h) { boardsList(g, w, h, ['c', 'c', 'c', 'o', 'l'], ['o', 'l', 'l', 'l', 'l']); },
+};
+
+const POND = ['Stepping Stones', 'Two Rings', 'The Bridge', 'Drifting Log', 'Full Bloom'];
+const GROVE = ['First Gate', 'Two Gates', 'The Fence', 'Hidden Pond', 'Grove Bloom'];
+function boardsList(g, w, h, a, b) {
+  g.fillStyle = '#241b3d'; g.fillRect(0, 0, w, h);
+  const col = (x, title, names, st) => {
+    g.fillStyle = '#fbf3e4'; g.font = '600 15px Georgia,serif'; g.fillText(title, x, 30);
+    names.forEach((n, i) => {
+      const y = 44 + i * 42, s = st[i];
+      g.fillStyle = s === 'l' ? '#2e2450' : '#4a3466'; g.beginPath(); g.roundRect(x, y, 210, 34, 8); g.fill();
+      if (s === 'o') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = s === 'l' ? '#7d7396' : '#fbf3e4'; g.font = '13px "Segoe UI",sans-serif'; g.fillText(n, x + 12, y + 22);
+      if (s === 'c') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 182, y + 17); g.lineTo(x + 188, y + 23); g.lineTo(x + 198, y + 11); g.stroke(); }
+      if (s === 'l') { g.strokeStyle = '#7d7396'; g.lineWidth = 2; g.beginPath(); g.arc(x + 190, y + 14, 5, Math.PI, 0); g.stroke(); g.fillStyle = '#7d7396'; g.fillRect(x + 183, y + 14, 14, 11); }
+    });
+  };
+  col(20, 'The Lotus Pond', POND, a);
+  col(250, 'Bamboo Grove', GROVE, b);
+}
+
+const DECISION = {
+  title: "Pebble Rain: Bamboo Grove",
+  intro: "Pick how the second area looks, moves and opens. One pick per question. Your picks become the 0.2.0 build briefs.",
+  note: "Bamboo Grove adds five boards and one new piece: a bamboo gate on a hinge. Stones, buds, the gold stone, the dragonfly, the lily pad and the score stay the same. Whatever you pick, gates are fair: they move by fixed rules, the same drop always takes the same path and the aim guide shows the gate too. The gate previews are moving sketches drawn in code with a stand-in gate. Pictures marked Sketch are painted with Gemini in the approved art style. The chosen ones get painted properly for the game. The board names are working names. After you paste your picks I write them into the game's files and the build briefs.",
+  label: "Pebble Rain Bamboo Grove picks",
+  questions: [
+    { id: "move", name: "How the gates move", sub: "The new piece. Each preview drops two pebbles at one gate over a pocket of two buds.",
+      options: [
+        { title: "Swing when hit", rec: true, media: {draw: 'swing'}, meta: ["A hit swings the gate open on its hinge. It stays open until a pebble hits it again", "A small puzzle on each board: open the way, then bloom what was behind it"] },
+        { title: "Slow sway", media: {draw: 'sway'}, meta: ["Each gate sways open and shut on a slow beat all the time", "The liveliest. You wait for the guide to show the way in, so timing matters a little"] },
+        { title: "Turn between drops", media: {draw: 'turn'}, meta: ["Gates hold still while a pebble falls and turn to the other side between drops", "The calmest and easiest to read. Nothing moves during a drop"] } ] },
+    { id: "backdrop", name: "The grove backdrop", sub: "The painting behind every grove board. The middle stays open water so the stones and buds read clearly.",
+      options: [
+        { title: "Golden hour grove", rec: true, media: {img: I('grove_b')}, meta: ["Warm gold light slants between the stalks", "Feels new next to the violet pond, still in the game's palette. Sketch"] },
+        { title: "Dusk grove", media: {img: I('grove_a')}, meta: ["The same violet dusk as the pond, with a bamboo hillside far off", "The closest to The Lotus Pond. Sketch"] },
+        { title: "Misty jade grove", media: {img: I('grove_c')}, meta: ["Soft green mist drifts between the stalks under a pale sky", "The coolest and quietest. The mist would drift slowly in the game. Sketch"] } ] },
+    { id: "gate", name: "The gate look", sub: "How the bamboo gate is drawn. It must read at a glance next to the stones and buds.",
+      options: [
+        { title: "Single pole", rec: true, media: {img: I('gate_a')}, meta: ["One thick bamboo pole tied to a wooden peg with cream rope", "The simplest shape, so the bounce is easy to read. Sketch"] },
+        { title: "Lattice gate", media: {img: I('gate_b')}, meta: ["Three short stalks lashed side by side on a bamboo post", "Looks the most like a gate. Wider, so it hides more of the board. Sketch"] },
+        { title: "Twin canes", media: {img: I('gate_c')}, meta: ["Two thin canes bound with gold cord on a cream stone hinge", "The fanciest. The gold may read like the gold stone. Sketch"] } ] },
+    { id: "music", name: "Grove music", sub: "What plays while you play a grove board. The start screen keeps Water Lily.",
+      options: [
+        { title: "Kalimba Relaxation Music (now)", rec: true, media: {audio: A('kalimba_relaxation_music')}, meta: ["The pond's gameplay track keeps playing in the grove", "7:08, so it rarely repeats. Nothing new to pick"] },
+        { title: "A new grove track", meta: ["The grove gets its own gameplay track", "I bring three calm Kevin MacLeod tracks on a short music page first"] } ] },
+    { id: "open", name: "When the grove opens", sub: "The Boards list gets two areas. Gold ring: open. Gold tick: cleared. Lock: not yet.",
+      options: [
+        { title: "After Full Bloom", rec: true, media: {draw: 'openA', still: true}, meta: ["Clear the pond's last board to open the grove. Its boards then open one by one", "Same as today: each clear opens the next board"] },
+        { title: "Right away", media: {draw: 'openB', still: true}, meta: ["The grove's first board is open from the start", "New players can try gates at once. The pond boards still open one by one"] },
+        { title: "After three pond boards", media: {draw: 'openC', still: true}, meta: ["Clear any three pond boards to open the grove", "A middle way"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className=md.still?'wrap':'wrap live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
