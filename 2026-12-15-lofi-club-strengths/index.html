@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lo-Fi League: club strengths</title>
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;right:10px;bottom:16px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Lo-Fi League M6 club strengths (2026-12-15). Moving sketches drawn on a canvas, not game pictures.
+const D=(g,x,y,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r||9,0,7);g.fill()};
+const T=(g,s,x,y,c,f)=>{g.fillStyle=c||'#fff';g.font=(f||'600 15px')+' Inter,sans-serif';g.fillText(s,x,y)};
+const L=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u));
+const BG=g=>{g.fillStyle='#14121c';g.fillRect(0,0,480,270)};
+const GREEN='#7fd08c',RED='#e88a6f',GOLD='#f2b84b',MUTE='#a9a2b8',SLOT='#2e2a40';
+const BARS=['Speed','Shooting','Passing','Defense'];
+// Recommended animal-fit profiles, 1 to 5 a bar, every club 12 in all
+const ANIMAL=[['Rabbits',5,3,2,2],['Frogs',4,4,2,2],['Cats',3,5,2,2],['Foxes',2,3,5,2],['Owls',2,2,5,3],['Raccoons',2,2,4,4],['Bears',2,3,2,5],['Turtles',1,2,4,5]];
+// One big strength and one weakness each, the rest middle
+const ONE=[['Rabbits',5,3,3,1],['Frogs',5,3,1,3],['Cats',3,5,3,1],['Owls',1,5,3,3],['Foxes',3,1,5,3],['Turtles',1,3,5,3],['Bears',3,3,1,5],['Raccoons',3,1,3,5]];
+// Today's hidden numbers, scaled to the same 1 to 5 range: nearly flat
+const NOW=[['Rabbits',3.2,3.3,3.2,3],['Frogs',2.6,3,3.4,3],['Cats',3.1,3.1,3.3,3.2],['Foxes',3.1,2.9,3.3,3.2],['Owls',3.2,2.8,3,3],['Raccoons',3.4,3,3,3.1],['Bears',2.9,2.9,3.1,3],['Turtles',3.1,3,3.1,3]];
+function card(g,x,y,name,vals,u,w){w=w||200;T(g,name,x,y,GOLD);vals.forEach((v,i)=>{T(g,BARS[i],x,y+24+i*26,MUTE,'500 13px');g.fillStyle=SLOT;g.fillRect(x+72,y+12+i*26,w-72,14);g.fillStyle=v>=4?GREEN:v<=1.5?RED:'#c9c2d8';g.fillRect(x+72,y+12+i*26,(w-72)*v/5*L(0,1,u),14)})}
+function table(g,t,rows,title){BG(g);T(g,title,16,24,MUTE,'500 13px');const u=(t%6)/1.5;BARS.forEach((b,i)=>T(g,b,120+i*88,48,MUTE,'500 12px'));rows.forEach((r,j)=>{T(g,r[0],16,72+j*25,'#f1ece2','500 13px');for(let i=0;i<4;i++){const v=r[i+1];g.fillStyle=SLOT;g.fillRect(120+i*88,61+j*25,78,12);g.fillStyle=v>=4?GREEN:v<=1.5?RED:'#c9c2d8';g.fillRect(120+i*88,61+j*25,78*v/5*L(0,1,u),12)}})}
+function race(g,t,gap,lab){BG(g);T(g,lab,16,28);const u=(t%4)/3;const fast=L(40,440,u),slow=L(40,440,u/(1+gap));g.strokeStyle='#4a4368';g.beginPath();g.moveTo(440,60);g.lineTo(440,220);g.stroke();D(g,fast,100,GREEN,12);T(g,'Speed 5',16,80,GREEN,'500 13px');D(g,slow,180,'#c9c2d8',12);T(g,'Speed 3, a middle club',16,160,'#c9c2d8','500 13px');T(g,'A 5 runs '+Math.round(gap*100)+' percent faster than a 3. A 1 runs that much slower',16,250,MUTE,'500 13px')}
+const SCENES={
+ b4:(g,t)=>{BG(g);card(g,20,40,'Rabbits',[5,3,2,2],(t%5)/1.2,300);T(g,'Speed: run and sprint. Shooting: power and aim.',20,175,MUTE,'500 12px');T(g,'Passing: pass aim and first touch.',20,195,MUTE,'500 12px');T(g,'Defense: tackles and the keeper.',20,215,MUTE,'500 12px')},
+ b5:(g,t)=>{BG(g);T(g,'Rabbits',20,30,GOLD);const v=[5,3,2,2,3];['Speed','Shooting','Passing','Defense','Keeper'].forEach((b,i)=>{T(g,b,20,62+i*30,MUTE,'500 13px');g.fillStyle=SLOT;g.fillRect(100,50+i*30,300,16);g.fillStyle=v[i]>=4?GREEN:v[i]<=1.5?RED:'#c9c2d8';g.fillRect(100,50+i*30,300*v[i]/5*L(0,1,(t%5)/1.2),16)});T(g,'Keeper gets its own bar, split from Defense',20,250,MUTE,'500 12px')},
+ b3:(g,t)=>{BG(g);T(g,'Rabbits',20,30,GOLD);const v=[4,5,2];['Attack','Speed','Defense'].forEach((b,i)=>{T(g,b,20,72+i*40,MUTE,'500 14px');g.fillStyle=SLOT;g.fillRect(100,56+i*40,300,20);g.fillStyle=v[i]>=4?GREEN:v[i]<=1.5?RED:'#c9c2d8';g.fillRect(100,56+i*40,300*v[i]/5*L(0,1,(t%5)/1.2),20)});T(g,'Attack covers shooting and passing',20,240,MUTE,'500 12px')},
+ s8:(g,t)=>race(g,t,0.08,'Gentle: plus or minus 8 percent'),
+ s15:(g,t)=>race(g,t,0.15,'Clear: plus or minus 15 percent'),
+ s25:(g,t)=>race(g,t,0.25,'Big arcade: plus or minus 25 percent'),
+ fair:(g,t)=>{BG(g);T(g,'Every club: 12 points across the four bars',16,28);ANIMAL.forEach((r,j)=>{const x=16+(j%4)*116,y=70+Math.floor(j/4)*90;T(g,r[0],x,y,GOLD,'600 13px');let s=0;for(let i=0;i<4;i++){g.fillStyle=['#7fd08c','#f2b84b','#6fb7e8','#e88a6f'][i];g.fillRect(x+s*8,y+10,r[i+1]*8*L(0,1,(t%5)/1.2),14);s+=r[i+1]}T(g,'12',x+80,y+40,MUTE,'500 12px')});T(g,'No best club. Each wins in its own way',16,250,MUTE,'500 13px')},
+ ladder:(g,t)=>{BG(g);T(g,'Clubs from underdog to favourite',16,28);[['Bears',14],['Foxes',13],['Cats',13],['Rabbits',12],['Owls',12],['Raccoons',11],['Frogs',11],['Turtles',10]].forEach((r,j)=>{T(g,r[0],16,62+j*24,'#f1ece2','500 13px');g.fillStyle=SLOT;g.fillRect(110,50+j*24,280,14);g.fillStyle=GOLD;g.fillRect(110,50+j*24,280*r[1]/14*L(0,1,(t%5)/1.2),14);T(g,'★'.repeat(r[1]-9),400,62+j*24,GOLD,'500 13px')})},
+ ident:(g,t)=>table(g,t,ANIMAL,'Mixed profiles that fit each animal'),
+ one:(g,t)=>table(g,t,ONE,'One big strength and one weakness each'),
+ now:(g,t)=>table(g,t,NOW,'Today\'s hidden numbers, shown: nearly flat'),
+ wk:(g,t)=>{BG(g);card(g,16,36,'Rabbits (you)',[5,3,2,2],1,210);card(g,256,36,'Bears',[2,3,2,5],1,210);const u=(t%5)/5;if(u>0.3){g.fillStyle='#000c';g.fillRect(40,180,400,64);T(g,'Kickoff: your Speed against their Defense',58,208,GOLD,'600 15px');T(g,'Run at them. They tackle hard',58,232,'#f1ece2','500 13px')}},
+ pk:(g,t)=>{BG(g);T(g,'Pick your club',16,28,MUTE,'500 13px');card(g,16,56,'Rabbits',[5,3,2,2],(t%5)/1.2,210);card(g,256,56,'Bears',[2,3,2,5],(t%5)/1.2,210);T(g,'Bars on each club card, nothing in the match',16,240,MUTE,'500 12px')},
+ none:(g,t)=>{BG(g);T(g,'Nothing new on screen',16,40);T(g,'The strengths play, but you find them by playing',16,80,MUTE,'500 13px')}
+};
+const DECISION = {
+  title: "Lo-Fi League: club strengths",
+  intro: "Your ask from 2026-11-21: each animal club gets strengths and weaknesses you can see before you pick, so the pick matters. Five picks. The previews are moving sketches, not game pictures.",
+  note: "Today the eight clubs are nearly the same: their players differ by about 3 percent in play and nothing shows on screen. After your picks this becomes Lo-Fi League 0.15.0, one release. Both sides play with their strengths, so the computer's club is different each match too. Star players stay on top. The Opponent setting (Easy, Normal, Hard) still scales the computer side. Owls and turtles keep the human model until they are rigged: that is a separate item.",
+  label: "Lo-Fi League club strengths picks",
+  questions: [
+    { id:"bars", name:"Which bars each club shows", sub:"Each bar moves real numbers in the match.",
+      options:[
+        {title:"Four bars", meta:["Speed, Shooting, Passing, Defense","Defense covers tackles and the keeper. Your words from 2026-11-21"], media:{draw:"b4"}, rec:true},
+        {title:"Five bars", meta:["Adds Keeper, split from Defense","More detail on each card"], media:{draw:"b5"}},
+        {title:"Three bars", meta:["Attack, Speed, Defense","Simplest to read"], media:{draw:"b3"}} ]},
+    { id:"size", name:"How big the trade-offs are", sub:"How far a 5 bar or a 1 bar sits from the middle (3) in play. It works the same for shots, passes and tackles.",
+      options:[
+        {title:"Clear", meta:["Plus or minus 15 percent","Fast clubs outrun, strong clubs win tackles. Any club can still win"], media:{draw:"s15"}, rec:true},
+        {title:"Gentle", meta:["Plus or minus 8 percent","You feel it after a few matches"], media:{draw:"s8"}},
+        {title:"Big arcade", meta:["Plus or minus 25 percent","Every club plays very differently. Some matchups feel lopsided"], media:{draw:"s25"}} ]},
+    { id:"fair", name:"Fair or a ladder", sub:"Whether some clubs are better overall.",
+      options:[
+        {title:"Same total for every club", meta:["12 points across the bars for each club","No best club. The league table stays open"], media:{draw:"fair"}, rec:true},
+        {title:"A ladder", meta:["Totals from 10 to 14, with stars for overall","Pick an underdog for a challenge, a favourite to win"], media:{draw:"ladder"}} ]},
+    { id:"who", name:"Each club's strengths", sub:"Only matters if you picked same total. Green is 4 or 5, red is 1.",
+      options:[
+        {title:"Animal fit, mixed", meta:["Rabbits fastest, cats shoot, foxes and owls pass, bears and turtles defend","Frogs speed and shooting, raccoons passing and defense"], media:{draw:"ident"}, rec:true},
+        {title:"One strength, one weakness", meta:["Each club has one 5, one 1 and the rest 3","Easiest to read at a glance"], media:{draw:"one"}},
+        {title:"Today's numbers, shown", meta:["Keep the clubs as they are and show the bars","Smallest change. The bars will look nearly the same"], media:{draw:"now"}} ]},
+    { id:"see", name:"Where you see them", sub:"The bars always show on the club cards. This is about the match.",
+      options:[
+        {title:"Club cards and a kickoff line", meta:["At kickoff one line: your best bar against theirs","A hint how to play the matchup"], media:{draw:"wk"}, rec:true},
+        {title:"Club cards only", meta:["Bars on the club picker and the league screen","Nothing new in the match"], media:{draw:"pk"}} ]}
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
