@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Rain: Moon Garden</title>
+<!-- Decision page (G0.16), made from templates/decision-page/. Loads nothing from other sites. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Georgia,serif;margin:0 0 6px}h2{font:600 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px "Segoe UI",sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px "Segoe UI",sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}
+.wrap{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px "Segoe UI",sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving moon stone sketches, drawn in code ------------------------------------------
+const P = {sky1:'#10142e', sky2:'#2a2a5e', water1:'#173a48', water2:'#0b1f29',
+  dark:'#46506a', rim:'#c9d4ea', lit:'#eef3fb', pink:'#f4a6c0', pinkDark:'#c96b8e', gold:'#f2c14b'};
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const hx = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+const mix = (a, b, k) => { const p = hx(a), q = hx(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * clamp(k))).join(',') + ')'; };
+const WL = 250;                                   // water line
+const STONES = [[160, 92], [320, 92], [240, 118], [175, 150], [305, 150], [212, 184], [268, 184], [120, 128], [360, 128]];
+const BUD = [240, 222];
+// One drop with the starting aim. Waypoints: x, y, the stone it touches (-1 none, -2 the bud), the bounce height.
+const PATH1 = [[240, 30, -1, 0], [240, 106, 2, 0], [181, 138, 3, 16], [209, 172, 5, 14], [192, 252, -1, 10]];
+const PATH2 = [[240, 30, -1, 0], [240, 211, -2, 0], [247, 252, -1, 8]];
+const SEG = 0.42;                                 // seconds from one waypoint to the next
+
+function night(g, t, w, h) {
+  const s = g.createLinearGradient(0, 0, 0, 60);
+  s.addColorStop(0, P.sky1); s.addColorStop(1, P.sky2);
+  g.fillStyle = s; g.fillRect(0, 0, w, 60);
+  g.fillStyle = 'rgba(240,240,255,.7)';
+  for (let i = 0; i < 18; i++) g.fillRect((i * 97) % w, 6 + (i * 37) % 44, 1.4, 1.4);
+  const mx = 392, my = 28, mg = g.createRadialGradient(mx, my, 4, mx, my, 34);
+  mg.addColorStop(0, 'rgba(240,238,220,.45)'); mg.addColorStop(1, 'rgba(240,238,220,0)');
+  g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 34, 0, 7); g.fill();
+  g.fillStyle = '#f2efdf'; g.beginPath(); g.arc(mx, my, 12, 0, 7); g.fill();
+  const wv = g.createLinearGradient(0, 60, 0, h);
+  wv.addColorStop(0, P.water1); wv.addColorStop(1, P.water2);
+  g.fillStyle = wv; g.fillRect(0, 60, w, h - 60);
+  g.fillStyle = 'rgba(220,225,240,.07)';
+  for (let k = 0; k < 8; k++) g.fillRect(mx - 14 + (k % 3) * 6, 66 + k * 24, 22 - (k % 3) * 6, 2);   // the moon path
+  g.fillStyle = 'rgba(220,230,255,.10)'; g.fillRect(0, WL, w, 2);
+  for (const side of [0, 1]) for (let i = 0; i < 6; i++) {        // reeds that sway at the edges
+    const bx = side ? w - 8 - i * 10 : 8 + i * 10, sway = Math.sin(t * 0.8 + i * 1.3 + side) * 4;
+    g.strokeStyle = i % 2 ? '#24402f' : '#30523d'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(bx, h); g.quadraticCurveTo(bx, h * 0.6, bx + sway, 70 + i * 14); g.stroke();
+  }
+}
+
+// A moon stone: dark with a light rim, or lit with a glow and a ring. It sinks and fades as sink goes to 1.
+function mstone(g, x, y, lit, sink) {
+  if (sink >= 1) return;
+  const dy = 8 * sink; y += dy; g.globalAlpha = 1 - sink;
+  if (lit > 0) {
+    const gl = g.createRadialGradient(x, y, 2, x, y, 22);
+    gl.addColorStop(0, `rgba(235,242,255,${0.55 * lit})`); gl.addColorStop(1, 'rgba(235,242,255,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill();
+  }
+  g.fillStyle = mix(P.dark, P.lit, lit); g.strokeStyle = P.rim; g.lineWidth = 1.2;
+  g.beginPath(); g.ellipse(x, y, 9, 7, 0, 0, 7); g.fill(); g.stroke();
+  if (lit > 0.5) { g.strokeStyle = `rgba(240,246,255,${lit})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, 13, 10, 0, 0, 7); g.stroke(); }
+  g.globalAlpha = 1;
+}
+
+function lotus(g, x, y, open) {
+  const o = ease(open);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * (0.25 + 0.4 * o), len = 9 + 3 * o;
+    g.save(); g.translate(x, y + 3); g.rotate(a + Math.PI / 2);
+    g.fillStyle = P.pink; g.strokeStyle = P.pinkDark; g.lineWidth = 0.8;
+    g.beginPath(); g.ellipse(0, -len * 0.6, 3.6 + 1.4 * o, len * 0.6, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  if (o > 0.4) { g.fillStyle = P.gold; g.beginPath(); g.arc(x, y + 2, 2.6 * o, 0, 7); g.fill(); }
+}
+
+function spout(g, tip) {
+  g.save(); g.translate(240, 0); g.rotate(tip * 0.25);
+  g.fillStyle = '#7fa65a'; g.fillRect(-7, -10, 14, 34); g.fillStyle = '#5c7f3f'; g.fillRect(-7, 12, 14, 3); g.restore();
+}
+
+function pebble(g, x, y) {
+  const gl = g.createRadialGradient(x, y, 1, x, y, 12);
+  gl.addColorStop(0, 'rgba(235,245,255,.7)'); gl.addColorStop(1, 'rgba(235,245,255,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill();
+  g.fillStyle = '#8fa3b5'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
+  g.strokeStyle = '#e8eef5'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 1.8, y - 1.8, 1.6, 0, 7); g.fill();
+}
+
+function ring(g, x, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(230,240,245,${0.6 * (1 - k)})`; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, WL + 4, 6 + 26 * k, 2 + 6 * k, 0, 0, 7); g.stroke();
+}
+
+function guide(g, pts) {
+  g.fillStyle = 'rgba(251,243,228,.75)';
+  for (const [x, y] of pts) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+}
+
+function pop(g, x, y, k, text) {
+  if (k <= 0 || k >= 1) return;
+  g.globalAlpha = 1 - k; g.fillStyle = '#f2efdf'; g.font = '600 13px "Segoe UI",sans-serif'; g.textAlign = 'center';
+  g.fillText(text, x, y - 14 - 16 * k); g.textAlign = 'left'; g.globalAlpha = 1;
+}
+
+function caption(g, w, h, text) {
+  if (!text) return;
+  g.font = '600 13px "Segoe UI",sans-serif';
+  const tw = g.measureText(text).width;
+  g.fillStyle = 'rgba(10,8,20,.72)'; g.beginPath(); g.roundRect(w / 2 - tw / 2 - 10, h - 30, tw + 20, 22, 8); g.fill();
+  g.fillStyle = '#fbf3e4'; g.textAlign = 'center'; g.fillText(text, w / 2, h - 14); g.textAlign = 'left';
+}
+
+function fade(g, w, h, T, cycle) {
+  const a = Math.max(clamp((T - (cycle - 0.7)) / 0.7), 1 - clamp(T / 0.35));
+  if (a > 0) { g.fillStyle = `rgba(10,12,28,${a})`; g.fillRect(0, 0, w, h); }
+}
+
+// Where the pebble is at time T on a drop that starts at t0, or null before and after it.
+function along(path, T, t0) {
+  const f = (T - t0) / SEG; if (f < 0) return null;
+  const i = Math.floor(f); if (i >= path.length - 1) return null;
+  const k = f - i, [x0, y0] = path[i], [x1, y1, , b] = path[i + 1];
+  return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * (i === 0 ? k * k : k) - b * Math.sin(Math.PI * k)];
+}
+const touchT = (path, t0, idx) => { const j = path.findIndex(p => p[2] === idx); return j < 0 ? Infinity : t0 + j * SEG; };
+const endT = (path, t0) => t0 + (path.length - 1) * SEG;
+const guideFor = path => { const p = [], [x0, y0] = path[0], [x1, y1] = path[1];
+  for (let f = 0.08; f <= 1; f += 0.08) p.push([x0 + (x1 - x0) * f, y0 + (y1 - y0) * f * f]); return p; };
+const HIT = [2, 3, 5];
+
+function moonBoard(g, t, w, h, lit, sink, bud) {
+  night(g, t, w, h);
+  STONES.forEach(([x, y], i) => mstone(g, x, y, lit[i] || 0, sink[i] || 0));
+  lotus(g, BUD[0], BUD[1], bud);
+}
+
+function drops(g, T, list) {   // list: [path, start time]. Draws the spout tip, the guide before each drop, the pebbles and the rings.
+  let tip = 0;
+  for (const [path, t0] of list) {
+    if (T > t0 - 0.4 && T < t0 + 0.1) tip = 1;
+    if (T > t0 - 0.8 && T < t0) guide(g, guideFor(path));
+    const p = along(path, T, t0); if (p) pebble(g, p[0], p[1]);
+    ring(g, path[path.length - 1][0], (T - endT(path, t0)) / 1.2);
+  }
+  spout(g, tip);
+}
+
+const SCENES = {
+  // A: the first touch lights a stone and it stays. A touch on a lit stone sinks it when that drop ends.
+  lightSink(g, t, w, h) {
+    const C = 10.5, T = t % C, lit = [], sink = [], e2 = endT(PATH1, 3.8);
+    for (const i of HIT) { lit[i] = clamp((T - touchT(PATH1, 0.8, i)) / 0.25); sink[i] = clamp((T - e2) / 0.4); }
+    moonBoard(g, t, w, h, lit, sink, clamp((T - touchT(PATH2, 7.0, -2)) / 0.4));
+    drops(g, T, [[PATH1, 0.8], [PATH1, 3.8], [PATH2, 7.0]]);
+    caption(g, w, h, T < 0.8 ? 'Moon stones sit dark' : T < 3.0 ? 'A first touch lights them' : T < 3.8 ? 'Lit stones stay for the next drop' : T < 6.2 ? 'A touch on a lit stone sinks it' : 'The way to the bud opens');
+    fade(g, w, h, T, C);
+  },
+  // B: a touch lights a stone and it never sinks. A lit stone scores double. Light them all for Full Moon.
+  lightStay(g, t, w, h) {
+    const C = 10, T = t % C, lit = [];
+    for (const i of HIT) lit[i] = clamp((T - touchT(PATH1, 0.8, i)) / 0.25);
+    STONES.forEach((s, i) => { if (!HIT.includes(i)) lit[i] = clamp((T - 6.8 - i * 0.12) / 0.3); });
+    moonBoard(g, t, w, h, lit, [], 0);
+    drops(g, T, [[PATH1, 0.8], [PATH1, 3.8]]);
+    for (const i of HIT) pop(g, STONES[i][0], STONES[i][1], (T - touchT(PATH1, 3.8, i)) / 0.9, 'x2');
+    caption(g, w, h, T < 0.8 ? 'Moon stones sit dark' : T < 3.0 ? 'A touch lights them' : T < 3.8 ? 'Lit stones never sink' : T < 6.6 ? 'A lit stone scores double' : 'Light them all for Full Moon');
+    fade(g, w, h, T, C);
+  },
+  // C: every stone works as on the pond. It glows when touched and sinks when the drop ends.
+  nightOnly(g, t, w, h) {
+    const C = 8.5, T = t % C, lit = [], sink = [], e1 = endT(PATH1, 0.8);
+    for (const i of HIT) { lit[i] = clamp((T - touchT(PATH1, 0.8, i)) / 0.25); sink[i] = clamp((T - e1) / 0.4); }
+    moonBoard(g, t, w, h, lit, sink, clamp((T - touchT(PATH2, 4.0, -2)) / 0.4));
+    drops(g, T, [[PATH1, 0.8], [PATH2, 4.0]]);
+    caption(g, w, h, T < 0.8 ? 'Stones sit dark' : T < e1 ? 'A touch lights them' : T < 4.0 ? 'They sink when the drop ends' : 'Just like the pond, only at night');
+    fade(g, w, h, T, C);
+  },
+  // Still sketches of the Boards list for "When the garden opens".
+  openA(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ollll']); },
+  openB(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ollll', 'ollll']); },
+  openC(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'cccol', 'ollll']); },
+};
+
+const POND = ['Stepping Stones', 'Two Rings', 'The Bridge', 'Drifting Log', 'Full Bloom'];
+const GROVE = ['First Gate', 'Two Gates', 'The Fence', 'Hidden Pond', 'Grove Bloom'];
+const MOON = ['First Light', 'Moon Path', 'Night Fence', 'Moon Gate', 'Midnight Bloom'];
+function boardsList(g, w, h, cols) {
+  g.fillStyle = '#241b3d'; g.fillRect(0, 0, w, h);
+  const col = (x, title, names, st) => {
+    g.fillStyle = '#fbf3e4'; g.font = '600 13px Georgia,serif'; g.fillText(title, x, 26);
+    names.forEach((n, i) => {
+      const y = 38 + i * 44, s = st[i];
+      g.fillStyle = s === 'l' ? '#2e2450' : '#4a3466'; g.beginPath(); g.roundRect(x, y, 146, 36, 8); g.fill();
+      if (s === 'o') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = s === 'l' ? '#7d7396' : '#fbf3e4'; g.font = '12px "Segoe UI",sans-serif'; g.fillText(n, x + 9, y + 23);
+      if (s === 'c') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + 122, y + 18); g.lineTo(x + 128, y + 24); g.lineTo(x + 137, y + 12); g.stroke(); }
+      if (s === 'l') { g.strokeStyle = '#7d7396'; g.lineWidth = 2; g.beginPath(); g.arc(x + 130, y + 15, 5, Math.PI, 0); g.stroke(); g.fillStyle = '#7d7396'; g.fillRect(x + 123, y + 15, 14, 11); }
+    });
+  };
+  col(10, 'The Lotus Pond', POND, cols[0]);
+  col(167, 'Bamboo Grove', GROVE, cols[1]);
+  col(324, 'Moon Garden', MOON, cols[2]);
+}
+
+const DECISION = {
+  title: "Pebble Rain: Moon Garden",
+  intro: "Pick how the third area plays, looks and opens. One pick per question. Your picks become the 0.3.0 build briefs.",
+  note: "Moon Garden adds five night boards and one new piece: the moon stone. Every plain stone on a garden board is a moon stone. It sits dark until a pebble touches it, then it glows. A dark stone keeps a thin light rim, so you always see it, and the aim guide still shows the real path. Buds, the gold stone, the dragonfly, the lily pad and the score stay the same. The last two boards bring back the bamboo gates and the log. The moving previews are sketches drawn in code. Pictures marked Sketch are painted with Gemini in the approved art style, and the chosen ones get painted properly for the game. The board names are working names. After you paste your picks I write them into the game's files and the build briefs.",
+  label: "Pebble Rain Moon Garden picks",
+  questions: [
+    { id: "glow", name: "What the glow does", sub: "The new rule. Each preview drops pebbles with the same aim through three moon stones above one bud.",
+      options: [
+        { title: "Light, then sink", rec: true, media: {draw: 'lightSink'}, meta: ["The first touch lights a stone and it stays lit between drops. A touch on a lit stone sinks it when that drop ends", "A small puzzle on each board: light the way, then clear it"] },
+        { title: "Light and stay", media: {draw: 'lightStay'}, meta: ["A touch lights a stone and it never sinks. A hit on a lit stone scores double", "Light every stone on a board for a Full Moon bonus. The board stays busy"] },
+        { title: "Night look only", media: {draw: 'nightOnly'}, meta: ["Every stone works as on the pond: it glows when touched and sinks when the drop ends", "The smallest change. Nothing new to learn"] } ] },
+    { id: "backdrop", name: "The garden backdrop", sub: "The painting behind every garden board. The middle stays open water so the stones and buds read clearly.",
+      options: [
+        { title: "Full moon garden", rec: true, media: {img: I('moon_a')}, meta: ["A big full moon with a silver path on the water. White moonflowers by the reeds", "The clearest moon garden. The moon path gets softened behind the board so dark stones still read. Sketch"] },
+        { title: "Starry pond", media: {img: I('moon_b')}, meta: ["Stars and a thin crescent moon mirrored in still water, willow branches above", "The darkest and calmest, so lit stones stand out the most. Sketch"] },
+        { title: "Misty moon gate", media: {img: I('moon_c')}, meta: ["The moon behind thin clouds, low blue mist and a round stone moon gate far off", "The most like a garden. The mist would drift slowly in the game. Sketch"] } ] },
+    { id: "look", name: "The glow look", sub: "How a moon stone looks dark and lit. Left: two dark stones. Right: three lit ones. Lit stones also gain a ring, so color is never the only sign.",
+      options: [
+        { title: "Silver moonlight", rec: true, media: {img: I('glow_a')}, meta: ["Lit stones glow soft silver-white with a pale halo", "Clearly apart from the pond's warm glow and the gold stone. Sketch"] },
+        { title: "Pale blue", media: {img: I('glow_b')}, meta: ["Lit stones glow soft blue with a bright ring", "Cool and crisp. Close to the River pebble's grey-blue. Sketch"] },
+        { title: "Warm like the pond", media: {img: I('glow_c')}, meta: ["Lit stones glow warm cream-gold, the same as on the pond", "The brightest on dark water. It may read like the gold stone. Sketch"] } ] },
+    { id: "music", name: "Garden music", sub: "What plays while you play a garden board. The start screen keeps Water Lily.",
+      options: [
+        { title: "Kalimba Relaxation Music (now)", rec: true, media: {audio: A('kalimba_relaxation_music')}, meta: ["The pond's and the grove's gameplay track keeps playing", "7:08, so it rarely repeats. Nothing new to pick"] },
+        { title: "A night track", meta: ["The garden gets its own quiet night track", "I bring three calm Kevin MacLeod tracks on a short music page first"] } ] },
+    { id: "open", name: "When the garden opens", sub: "The Boards list gets three areas. Gold ring: open. Gold tick: cleared. Lock: not yet.",
+      options: [
+        { title: "After Grove Bloom", rec: true, media: {draw: 'openA', still: true}, meta: ["Clear the grove's last board to open the garden. Its boards then open one by one", "Same as the grove: each clear opens the next board"] },
+        { title: "After Full Bloom", media: {draw: 'openB', still: true}, meta: ["The garden opens with the grove, once the pond is cleared", "Two new areas to play in any order"] },
+        { title: "After three grove boards", media: {draw: 'openC', still: true}, meta: ["Clear any three grove boards to open the garden", "A middle way"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className=md.still?'wrap':'wrap live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
