@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Rain: Waterfall Steps</title>
+<!-- Decision page (G0.16), made from templates/decision-page/. Loads nothing from other sites. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Georgia,serif;margin:0 0 6px}h2{font:600 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px "Segoe UI",sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px "Segoe UI",sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}
+.wrap{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px "Segoe UI",sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving stream sketches, drawn in code ---------------------------------------------------
+const P = {sky1:'#f6d9c2', sky2:'#cfe8dc', water1:'#3f8784', water2:'#24585c', stone:'#f3e6cf', stoneEdge:'#c9b38f',
+  pink:'#f4a6c0', pinkDark:'#c96b8e', gold:'#f2c14b', rock:'#5b6b52', rockTop:'#7d906a'};
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const WL = 252, DT = 1 / 60;
+
+// The pebble maths of the previews: gravity plus the push of streams, falls and eddies, the same every time.
+function simulate(o) {
+  let x = o.x0 || 240, y = o.y0 || 30, vx = o.vx || 0, vy = 0;
+  const pts = [], stop = o.stop || WL, g = 300;
+  for (let n = 0; n < 900 && y < stop; n++) {
+    let ax = 0, ay = g;
+    for (const b of o.bands || []) if (y > b.y0 && y < b.y1) ax += b.push;
+    for (const f of o.falls || []) if (x > f.x0 && x < f.x1 && y > f.y0) { ay += f.pull; vx *= 0.9; }
+    for (const e of o.eddies || []) { const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy);
+      if (d < e.r && d > 1) { const k = e.k * (1 - d / e.r) / d; ax += -dy * k; ay += dx * k; } }
+    vx += ax * DT; vy += ay * DT; x += vx * DT; y += vy * DT;
+    if (x < 18) { x = 18; vx = -vx * 0.6; } if (x > (o.w || 480) - 18) { x = (o.w || 480) - 18; vx = -vx * 0.6; }
+    pts.push([x, y]);
+  }
+  return pts;
+}
+const crossAt = (pts, yy) => { const i = pts.findIndex(p => p[1] >= yy); return i < 0 ? pts.length - 1 : i; };
+
+function morning(g, t, w, h, top) {
+  top = top || 0;
+  const s = g.createLinearGradient(0, 0, 0, 56);
+  s.addColorStop(0, P.sky1); s.addColorStop(1, P.sky2);
+  g.fillStyle = s; g.fillRect(0, 0, w, 56);
+  g.fillStyle = '#9fb59a'; g.beginPath(); g.moveTo(0, 56); g.lineTo(0, 30); g.quadraticCurveTo(120, 16, 200, 40); g.lineTo(280, 40); g.quadraticCurveTo(360, 14, w, 30); g.lineTo(w, 56); g.fill();
+  g.fillStyle = 'rgba(240,250,248,.75)'; g.fillRect(200, 38, 80, 18);                  // the far falls
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  for (let i = 0; i < 6; i++) g.fillRect(204 + i * 13, 38 + ((t * 40 + i * 7) % 16), 2, 5);
+  const wv = g.createLinearGradient(0, 56, 0, h);
+  wv.addColorStop(0, P.water1); wv.addColorStop(1, P.water2);
+  g.fillStyle = wv; g.fillRect(0, 56, w, h - 56);
+  g.fillStyle = 'rgba(240,250,248,.18)'; g.fillRect(170, 56, 140, 6);                   // mist where the falls land
+  for (const side of [0, 1]) for (let i = 0; i < 6; i++) {                                // reeds that sway at the edges
+    const bx = side ? w - 8 - i * 10 : 8 + i * 10, sway = Math.sin(t * 0.8 + i * 1.3 + side) * 4;
+    g.strokeStyle = i % 2 ? '#3f6a45' : '#57855a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(bx, h); g.quadraticCurveTo(bx, h * 0.6, bx + sway, 70 + i * 14); g.stroke();
+  }
+}
+
+function stone(g, x, y) {
+  g.fillStyle = P.stone; g.strokeStyle = P.stoneEdge; g.lineWidth = 1.2;
+  g.beginPath(); g.ellipse(x, y, 9, 7, 0, 0, 7); g.fill(); g.stroke();
+}
+
+function lotus(g, x, y, open) {
+  const o = ease(open);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * (0.25 + 0.4 * o), len = 9 + 3 * o;
+    g.save(); g.translate(x, y + 3); g.rotate(a + Math.PI / 2);
+    g.fillStyle = P.pink; g.strokeStyle = P.pinkDark; g.lineWidth = 0.8;
+    g.beginPath(); g.ellipse(0, -len * 0.6, 3.6 + 1.4 * o, len * 0.6, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  if (o > 0.4) { g.fillStyle = P.gold; g.beginPath(); g.arc(x, y + 2, 2.6 * o, 0, 7); g.fill(); }
+}
+
+function spout(g, x, ang, tip) {
+  g.save(); g.translate(x, 0); g.rotate(ang + tip * 0.08);
+  g.fillStyle = '#7fa65a'; g.fillRect(-7, -10, 14, 34); g.fillStyle = '#5c7f3f'; g.fillRect(-7, 12, 14, 3); g.restore();
+}
+
+function pebble(g, x, y) {
+  g.fillStyle = '#8fa3b5'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
+  g.strokeStyle = '#e8eef5'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 1.8, y - 1.8, 1.6, 0, 7); g.fill();
+}
+
+function ring(g, x, y, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(230,240,245,${0.6 * (1 - k)})`; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, y + 4, 6 + 26 * k, 2 + 6 * k, 0, 0, 7); g.stroke();
+}
+
+function guide(g, pts, upto) {
+  g.fillStyle = 'rgba(251,243,228,.85)';
+  for (let i = 6; i < Math.min(upto, pts.length); i += 6) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 1.7, 0, 7); g.fill(); }
+}
+
+function caption(g, w, h, text) {
+  if (!text) return;
+  g.font = '600 13px "Segoe UI",sans-serif';
+  const tw = g.measureText(text).width;
+  g.fillStyle = 'rgba(10,8,20,.72)'; g.beginPath(); g.roundRect(w / 2 - tw / 2 - 10, h - 30, tw + 20, 22, 8); g.fill();
+  g.fillStyle = '#fbf3e4'; g.textAlign = 'center'; g.fillText(text, w / 2, h - 14); g.textAlign = 'left';
+}
+
+function fade(g, w, h, T, cycle) {
+  const a = Math.max(clamp((T - (cycle - 0.7)) / 0.7), 1 - clamp(T / 0.35));
+  if (a > 0) { g.fillStyle = `rgba(16,24,28,${a})`; g.fillRect(0, 0, w, h); }
+}
+
+// ---- how a stream looks: three styles. dir is +1 (to the right) or -1 (to the left). -----------
+function ribbons(g, b, dir, t, w) {
+  g.fillStyle = 'rgba(225,248,242,.16)'; g.beginPath(); g.roundRect(14, b.y0, w - 28, b.y1 - b.y0, 10); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const x = ((i * 61 + dir * t * 70) % (w + 60) + w + 60) % (w + 60) - 30, y = b.y0 + 5 + (i * 7) % (b.y1 - b.y0 - 10);
+    g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+function petals(g, b, dir, t, w) {
+  g.fillStyle = 'rgba(225,248,242,.10)'; g.beginPath(); g.roundRect(14, b.y0, w - 28, b.y1 - b.y0, 10); g.fill();
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 67 + dir * t * 45) % (w + 40) + w + 40) % (w + 40) - 20, y = b.y0 + 7 + (i * 9) % (b.y1 - b.y0 - 14) + Math.sin(t * 2 + i) * 2;
+    g.save(); g.translate(x, y); g.rotate(i + t * 0.6 * dir);
+    g.fillStyle = '#f7c3d4'; g.beginPath(); g.ellipse(0, 0, 4.5, 2.6, 0, 0, 7); g.fill(); g.restore();
+  }
+}
+function arrows(g, b, dir, t, w) {
+  g.fillStyle = 'rgba(225,248,242,.10)'; g.beginPath(); g.roundRect(14, b.y0, w - 28, b.y1 - b.y0, 10); g.fill();
+  const my = (b.y0 + b.y1) / 2, off = ((dir * t * 22) % 40 + 40) % 40;
+  g.lineWidth = 2.2; g.lineCap = 'round';
+  for (let x = -40 + off; x < w + 40; x += 40) {
+    const a = 0.65 * clamp(Math.min(x - 14, w - 14 - x) / 50);
+    if (a <= 0) continue;
+    g.strokeStyle = `rgba(255,255,255,${a})`;
+    g.beginPath(); g.moveTo(x - dir * 5, my - 7); g.lineTo(x + dir * 4, my); g.lineTo(x - dir * 5, my + 7); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+function fallBand(g, f, t, h) {
+  g.fillStyle = 'rgba(225,248,242,.18)'; g.beginPath(); g.roundRect(f.x0, f.y0, f.x1 - f.x0, WL - f.y0, 8); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    const x = f.x0 + 5 + (i * 7) % (f.x1 - f.x0 - 10), y = f.y0 + ((i * 29 + t * 110) % (WL - f.y0));
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 10); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+function eddyDraw(g, e, t) {
+  g.fillStyle = 'rgba(225,248,242,.10)'; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.lineCap = 'round';
+  for (let k = 1; k <= 3; k++) {
+    const r = e.r * k / 3.6, a0 = t * (2.4 / k) + k;
+    for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(e.x, e.y, r, a0 + j * Math.PI, a0 + j * Math.PI + 1.3); g.stroke(); }
+  }
+  g.lineCap = 'butt';
+}
+
+// ---- the scenes: one drop each, guide first, then the pebble, then the bud blooms ----------------
+const SC = {};
+function makeDrop(key, o, budY, extra) {
+  const pts = simulate(o), bi = crossAt(pts, budY);
+  SC[key] = Object.assign({pts, bi, bud: pts[bi], ang: Math.atan2(-(o.vx || 0), 300) * 0.9}, extra || {});
+}
+makeDrop('streams', {vx: 0, bands: [{y0: 82, y1: 112, push: 2400}, {y0: 150, y1: 190, push: -7000}]}, 224);
+makeDrop('falls', {vx: 70, falls: [{x0: 286, x1: 318, y0: 96, pull: 500}]}, 224);
+makeDrop('eddies', {vx: 40, eddies: [{x: 300, y: 150, r: 56, k: 1500}]}, 228);
+makeDrop('look', {vx: 0, bands: [{y0: 112, y1: 146, push: 2800}]}, 224);
+
+// One drop. T is the time in the loop. The guide shows for 1.2 s, then the pebble falls at real speed.
+function playDrop(g, T, d, w, h, t0) {
+  const n = Math.floor((T - t0) * 60);
+  if (T < t0) guide(g, d.pts, d.bi);
+  if (n >= 0 && n < d.pts.length) pebble(g, d.pts[n][0], d.pts[n][1]);
+  const last = d.pts[d.pts.length - 1];
+  ring(g, last[0], WL, (T - t0 - d.pts.length / 60) / 1.2);
+  return n;
+}
+function decor(g, list) { for (const [x, y] of list) stone(g, x, y); }
+
+const SCENES = {
+  // A: flat bands of water across the board, each pushing one way.
+  streams(g, t, w, h) {
+    const d = SC.streams, C = 6.5, T = t % C;
+    morning(g, t, w, h);
+    ribbons(g, {y0: 82, y1: 112}, 1, t, w); ribbons(g, {y0: 150, y1: 190}, -1, t, w);
+    decor(g, [[120, 70], [360, 70], [110, 134], [400, 134], [150, 214], [380, 214]]);
+    const n = playDrop(g, T, d, w, h, 1.6);
+    lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+    spout(g, 240, 0, T > 1.2 && T < 1.8 ? 1 : 0);
+    caption(g, w, h, T < 1.6 ? 'The aim guide bends with the streams' : n < d.bi ? 'Each stream pushes one way' : 'Same aim, same path, every time');
+    fade(g, w, h, T, C);
+  },
+  // B: narrow falls. A pebble inside one falls faster and straighter.
+  falls(g, t, w, h) {
+    const d = SC.falls, C = 6.5, T = t % C;
+    morning(g, t, w, h);
+    fallBand(g, {x0: 286, x1: 318, y0: 96}, t, h); fallBand(g, {x0: 150, x1: 182, y0: 96}, t, h);
+    decor(g, [[240, 110], [360, 150], [120, 150], [230, 200], [380, 210]]);
+    const n = playDrop(g, T, d, w, h, 1.6);
+    lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+    spout(g, 240, -0.2, T > 1.2 && T < 1.8 ? 1 : 0);
+    caption(g, w, h, T < 1.6 ? 'Aim into a fall' : n < d.bi ? 'The fall pulls the pebble straight down' : 'A quick way to a low bud');
+    fade(g, w, h, T, C);
+  },
+  // C: round eddies that curve the pebble around them.
+  eddies(g, t, w, h) {
+    const d = SC.eddies, C = 6.5, T = t % C;
+    morning(g, t, w, h);
+    eddyDraw(g, {x: 300, y: 150, r: 56}, t);
+    decor(g, [[140, 90], [180, 150], [130, 210], [400, 90], [410, 200]]);
+    const n = playDrop(g, T, d, w, h, 1.6);
+    lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+    spout(g, 240, -0.12, T > 1.2 && T < 1.8 ? 1 : 0);
+    caption(g, w, h, T < 1.6 ? 'Aim past the eddy' : n < d.bi ? 'The eddy curves the pebble round' : 'Bends you can plan');
+    fade(g, w, h, T, C);
+  },
+  // Board shape A: the whole board on one screen, the steps drawn in.
+  sameSize(g, t, w, h) {
+    const d = SC.streams, C = 6.5, T = t % C;
+    morning(g, t, w, h);
+    for (const [y, l, r] of [[112, 30, 210], [190, 270, 450]]) {   // mossy ledges under each stream
+      g.fillStyle = P.rock; g.beginPath(); g.roundRect(l, y, r - l, 7, 3); g.fill();
+      g.fillStyle = P.rockTop; g.fillRect(l + 3, y, r - l - 6, 2);
+    }
+    ribbons(g, {y0: 82, y1: 112}, 1, t, w); ribbons(g, {y0: 150, y1: 190}, -1, t, w);
+    decor(g, [[120, 70], [360, 70], [110, 134], [400, 134], [150, 214], [380, 214]]);
+    const n = playDrop(g, T, d, w, h, 1.6);
+    lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+    spout(g, 240, 0, T > 1.2 && T < 1.8 ? 1 : 0);
+    caption(g, w, h, T < 1.6 ? 'The whole board on one screen' : 'You see every stream as you aim');
+    fade(g, w, h, T, C);
+  },
+  // Board shape B: a board two screens tall. The camera follows the pebble down, then pans back up.
+  tallBoard(g, t, w, h) {
+    if (!SC.tall) {
+      const pts = simulate({vx: 0, stop: 520, bands: [{y0: 110, y1: 140, push: 2400}, {y0: 250, y1: 290, push: -6000}, {y0: 390, y1: 430, push: 5000}]});
+      const bi = crossAt(pts, 492); SC.tall = {pts, bi, bud: pts[bi]};
+    }
+    const d = SC.tall, C = 9.5, T = t % C, t0 = 1.6, n = Math.floor((T - t0) * 60);
+    const py = n >= 0 && n < d.pts.length ? d.pts[n][1] : (n < 0 ? 0 : 520);
+    const back = clamp((T - (t0 + d.pts.length / 60 + 1.0)) / 1.4);
+    const cam = Math.max(0, Math.min(270, py - 120)) * (1 - ease(back));
+    g.save(); g.translate(0, -cam);
+    morning(g, t, w, 540);
+    for (const [y0, y1, dir] of [[110, 140, 1], [250, 290, -1], [390, 430, 1]]) ribbons(g, {y0, y1}, dir, t, w);
+    decor(g, [[120, 80], [360, 80], [110, 190], [370, 190], [150, 330], [330, 330], [120, 460], [380, 460]]);
+    if (T < t0) guide(g, d.pts, 150);
+    if (n >= 0 && n < d.pts.length) pebble(g, d.pts[n][0], d.pts[n][1]);
+    lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+    spout(g, 240, 0, T > 1.2 && T < 1.8 ? 1 : 0);
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(w - 8, 8, 4, h - 16);                   // where the screen is on the tall board
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(w - 8, 8 + (h - 16) * cam / 540, 4, (h - 16) / 2);
+    caption(g, w, h, T < t0 ? 'Aim at the top. The guide shows only the first part' : back <= 0 ? 'The camera follows the pebble down' : 'Then it pans back up to aim');
+    fade(g, w, h, T, C);
+  },
+  // The stream look, three ways. One stream pushes the pebble to the right.
+  lookRibbons(g, t, w, h) { lookScene(g, t, w, h, ribbons, 'Pale streaks flow the way it pushes'); },
+  lookPetals(g, t, w, h) { lookScene(g, t, w, h, petals, 'Petals float the way it pushes'); },
+  lookArrows(g, t, w, h) { lookScene(g, t, w, h, arrows, 'Ripple arrows point the way it pushes'); },
+  // Still sketches of the Boards list for "When it opens".
+  openA(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ccccc', 'ollll']); },
+  openB(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ollll', 'ollll']); },
+  openC(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'cccol', 'ollll']); },
+};
+function lookScene(g, t, w, h, style, text) {
+  const d = SC.look, C = 6, T = t % C;
+  morning(g, t, w, h);
+  style(g, {y0: 112, y1: 146}, 1, t, w);
+  decor(g, [[120, 80], [240, 74], [360, 80], [130, 180], [350, 186]]);
+  const n = playDrop(g, T, d, w, h, 1.4);
+  lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+  spout(g, 240, 0, T > 1.0 && T < 1.6 ? 1 : 0);
+  caption(g, w, h, text);
+  fade(g, w, h, T, C);
+}
+
+const POND = ['Stepping Stones', 'Two Rings', 'The Bridge', 'Drifting Log', 'Full Bloom'];
+const GROVE = ['First Gate', 'Two Gates', 'The Fence', 'Hidden Pond', 'Grove Bloom'];
+const MOON = ['First Light', 'Moon Path', 'Night Fence', 'Moon Gate', 'Midnight Bloom'];
+const FALLS = ['First Stream', 'Zigzag Falls', 'Two Currents', 'Stream Gate', 'Cascade Bloom'];
+function boardsList(g, w, h, cols) {
+  g.fillStyle = '#241b3d'; g.fillRect(0, 0, w, h);
+  const cw = 110;
+  const col = (x, title, names, st) => {
+    g.fillStyle = '#fbf3e4'; g.font = '600 12px Georgia,serif'; g.fillText(title, x, 26);
+    names.forEach((n, i) => {
+      const y = 38 + i * 44, s = st[i];
+      g.fillStyle = s === 'l' ? '#2e2450' : '#4a3466'; g.beginPath(); g.roundRect(x, y, cw, 36, 8); g.fill();
+      if (s === 'o') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = s === 'l' ? '#7d7396' : '#fbf3e4'; g.font = '10.5px "Segoe UI",sans-serif'; g.fillText(n, x + 7, y + 22);
+      if (s === 'c') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x + 92, y + 18); g.lineTo(x + 97, y + 23); g.lineTo(x + 104, y + 12); g.stroke(); }
+      if (s === 'l') { g.strokeStyle = '#7d7396'; g.lineWidth = 2; g.beginPath(); g.arc(x + 98, y + 14, 4.5, Math.PI, 0); g.stroke(); g.fillStyle = '#7d7396'; g.fillRect(x + 92, y + 14, 12, 10); }
+    });
+  };
+  col(8, 'The Lotus Pond', POND, cols[0]);
+  col(126, 'Bamboo Grove', GROVE, cols[1]);
+  col(244, 'Moon Garden', MOON, cols[2]);
+  col(362, 'Waterfall Steps', FALLS, cols[3]);
+}
+
+const DECISION = {
+  title: "Pebble Rain: Waterfall Steps",
+  intro: "Pick how the fourth area plays, looks and opens. One pick per question. Your picks become the 0.4.0 build briefs.",
+  note: "Waterfall Steps adds five morning boards and one new piece: the stream, moving water that pushes the pebble while it passes through. A stream always pushes the same way by the same amount, so the same aim always takes the same path, and the aim guide bends where the pebble will bend. Streams never move the stones or buds. Buds, the gold stone, the dragonfly, the lily pad and the score stay the same. The last two boards bring back the bamboo gates and the log. The moving previews are sketches drawn in code. Pictures marked Sketch are painted with Gemini in the approved art style, and the chosen one gets painted properly for the game, with the middle water darkened so the cream stones read. The board names are working names. After you paste your picks I write them into the game's files and the build briefs.",
+  label: "Pebble Rain Waterfall Steps picks",
+  questions: [
+    { id: "current", name: "What the current does", sub: "The new rule. Each preview shows the aim guide first, then the drop.",
+      options: [
+        { title: "Steady streams", rec: true, media: {draw: 'streams'}, meta: ["Flat bands of water across the board. Each pushes the pebble gently one way, often in steps that zigzag left and right", "The easiest to read and to aim around. The guide bends with every stream"] },
+        { title: "Falls", media: {draw: 'falls'}, meta: ["Narrow upright falls. A pebble inside one drops faster and loses its sideways speed", "Shortcuts down to low buds. Less sideways push than the name promises"] },
+        { title: "Swirling eddies", media: {draw: 'eddies'}, meta: ["Round eddies that curve the pebble around them before letting go", "The most surprising bends. The hardest to aim around"] } ] },
+    { id: "shape", name: "The board shape", sub: "The backlog idea said tall boards. A tall board does not fit a wide screen at full size, so it scrolls.",
+      options: [
+        { title: "Same size, steps drawn in", rec: true, media: {draw: 'sameSize'}, meta: ["The board fills the screen like every other area. Mossy ledges under the streams make the steps", "You see every stream as you aim, so the aim guide shows the whole path. Works the same upright on a phone"] },
+        { title: "Tall boards that scroll", media: {draw: 'tallBoard'}, meta: ["Each board is two screens tall. The camera follows the pebble down, then pans back up to aim", "Feels like a real waterfall. The guide only shows the top part, and a drop takes longer to watch"] } ] },
+    { id: "backdrop", name: "The backdrop", sub: "The painting behind every Waterfall Steps board. The middle stays open water.",
+      options: [
+        { title: "Morning falls", rec: true, media: {img: I('falls_a')}, meta: ["A wide gentle waterfall at the back steps down low mossy ledges into the pond. Soft peach and mint morning light, thin mist", "The clearest waterfall, and a new time of day after dusk, golden hour and night. Sketch"] },
+        { title: "Twin falls and a rainbow", media: {img: I('falls_b')}, meta: ["Two tall falls at the left and right edges and a faint rainbow through their spray", "The brightest. The rainbow sits over the spout, so the game version keeps it faint. Sketch"] },
+        { title: "Mossy gorge", media: {img: I('falls_c')}, meta: ["A deep green gorge with small falls stepping down ledges on both sides, rays of light from above", "The shadiest and greenest, so cream stones stand out most. Sketch"] } ] },
+    { id: "look", name: "The stream look", sub: "How a stream shows on the board. Each one also stays visible with Reduce motion on, as still marks.",
+      options: [
+        { title: "Flowing ribbons", rec: true, media: {draw: 'lookRibbons'}, meta: ["A pale band of water with soft streaks that flow the way it pushes", "Calm and clear. Reads by motion and shape, not color (G5.25)"] },
+        { title: "Drifting petals", media: {draw: 'lookPetals'}, meta: ["Pink petals float along the band the way it pushes", "Pretty, but the petals are close to the buds' pink"] },
+        { title: "Ripple arrows", media: {draw: 'lookArrows'}, meta: ["Soft chevron ripples that point and drift the way it pushes", "The plainest to read at a glance. The most like a sign"] } ] },
+    { id: "music", name: "Waterfall music", sub: "What plays on a Waterfall Steps board. The start screen keeps Water Lily.",
+      options: [
+        { title: "Kalimba Relaxation Music (now)", rec: true, media: {audio: A('kalimba_relaxation_music')}, meta: ["The gameplay track of the pond, the grove and the garden keeps playing", "7:08, so it rarely repeats. Nothing new to pick"] },
+        { title: "A water track", meta: ["Waterfall Steps gets its own calm track", "I bring three calm Kevin MacLeod tracks on a short music page first"] } ] },
+    { id: "open", name: "When it opens", sub: "The Boards list gets four areas. Gold ring: open. Gold tick: cleared. Lock: not yet.",
+      options: [
+        { title: "After Midnight Bloom", rec: true, media: {draw: 'openA', still: true}, meta: ["Clear the garden's last board to open Waterfall Steps. Its boards then open one by one", "Same as the grove and the garden"] },
+        { title: "With the garden", media: {draw: 'openB', still: true}, meta: ["Waterfall Steps opens after Grove Bloom, at the same time as Moon Garden", "Two areas to play in any order"] },
+        { title: "After three garden boards", media: {draw: 'openC', still: true}, meta: ["Clear any three garden boards to open Waterfall Steps", "A middle way"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className=md.still?'wrap':'wrap live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
