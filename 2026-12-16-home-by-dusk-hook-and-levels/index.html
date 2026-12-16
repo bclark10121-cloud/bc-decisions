@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home by Dusk: the hook, new levels and what comes next</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+// Home by Dusk: the hook and the new levels. Live sketches, 480 x 270, t in seconds.
+const P={sky0:'#17112a',sky1:'#3a2a5c',far:'#251c3c',rock:'#2a2236',rockLine:'#3b3150',moss:'#56704a',rope:'#d9c9a6',hook:'#f2c26b',blue:'#9fc4ff',wren:'#2f9e9a',scarf:'#e5a23a',foe:'#8a9a6a',ink:'#f1ece2'};
+const TAU=Math.PI*2;
+function lerp(a,b,u){return a+(b-a)*u}
+function sky(g,w,h,dark){const k=dark||0;const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,mix('#17112a','#07060d',k));gr.addColorStop(1,mix('#3a2a5c','#120f1f',k));g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle=mix('#251c3c','#0f0c18',k);for(let i=0;i<8;i++){const x=i*68-10;g.beginPath();g.moveTo(x,h);g.lineTo(x+34,h-120-(i%3)*28);g.lineTo(x+68,h);g.fill()}}
+function mix(a,b,u){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(lerp(v,B[i],u)).toString(16).padStart(2,'0')).join('')}
+function ledge(g,x,y,w,h){g.fillStyle=P.rock;g.fillRect(x,y,w,h||400);g.fillStyle=P.moss;g.fillRect(x,y,w,4);g.strokeStyle=P.rockLine;g.lineWidth=1;g.strokeRect(x+.5,y+4.5,w-1,(h||400)-5)}
+function beam(g,x,y,w){g.fillStyle='#5a4330';g.fillRect(x,y,w,8);g.fillStyle='#7a5a3c';g.fillRect(x,y,w,2)}
+function wren(g,x,y,f,r,o){g.save();g.globalAlpha=o==null?1:o;g.translate(x,y-14);g.rotate(r||0);g.scale(f||1,1);g.translate(0,14);
+  g.fillStyle='#3a2a2a';g.fillRect(-4,-6,3,6);g.fillRect(1,-6,3,6);
+  g.fillStyle=P.wren;g.beginPath();g.ellipse(0,-14,7,9,0,0,TAU);g.fill();g.beginPath();g.arc(1,-25,6,0,TAU);g.fill();
+  g.fillStyle='#f0d6b8';g.beginPath();g.arc(3.5,-24,2.8,0,TAU);g.fill();g.fillStyle=P.scarf;g.fillRect(-6,-20,12,3);g.fillRect(-11,-19,6,2);g.restore()}
+function glow(g,x,y,col,r){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col+'aa');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
+function ring(g,x,y,t,col,on){glow(g,x,y,col||P.hook,(on?30:20)+3*Math.sin(t*3));g.strokeStyle=col||P.hook;g.lineWidth=on?3.5:2.5;g.beginPath();g.arc(x,y,5,0,TAU);g.stroke()}
+function rope(g,x1,y1,x2,y2,col,ext){const e=ext==null?1:ext;g.strokeStyle=col||P.rope;g.lineWidth=2;g.beginPath();g.moveTo(x1,y1);g.lineTo(lerp(x1,x2,e),lerp(y1,y2,e));g.stroke()}
+function dash(g,x1,y1,x2,y2,col){g.save();g.setLineDash([5,6]);g.strokeStyle=col||'#f2c26b99';g.lineWidth=1.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore()}
+function foe(g,x,y,t,elite){if(elite)glow(g,x,y-8,'#b9a2ff',34+4*Math.sin(t*4));g.fillStyle=P.foe;g.beginPath();g.ellipse(x,y-8,11,9,0,0,TAU);g.fill();g.fillStyle='#e8e4c8';g.fillRect(x-5,y-11,3,3);g.fillRect(x+2,y-11,3,3);g.fillStyle='#4f6a3a';g.beginPath();g.moveTo(x-3,y-17);g.lineTo(x,y-24);g.lineTo(x+3,y-17);g.fill()}
+function lantern(g,x,y,lit,t){g.strokeStyle='#6a5a48';g.lineWidth=2;g.beginPath();g.moveTo(x,y-14);g.lineTo(x,y-6);g.stroke();if(lit)glow(g,x,y+4,'#f2c26b',34+3*Math.sin(t*5));g.fillStyle=lit?'#ffd88a':'#3d3446';g.fillRect(x-5,y-6,10,14);g.strokeStyle='#8a7458';g.strokeRect(x-5.5,y-6.5,11,15)}
+function bar(g,v,x,y){g.fillStyle='#00000088';g.fillRect(x||12,y||12,124,10);g.fillStyle='#e8a33a';g.fillRect((x||12)+2,(y||12)+2,120*Math.max(0,Math.min(1,v)),6);g.fillStyle=P.ink;g.font='600 14px Inter,sans-serif';g.fillText('Energy',(x||12)+130,(y||12)+9)}
+function cap(g,s){g.font='600 19px Inter,sans-serif';const w=g.measureText(s).width;g.fillStyle='#000000b0';g.fillRect(0,270-34,w+24,34);g.fillStyle='#f1ece2';g.fillText(s,12,270-11)}
+function txt(g,s,x,y,sz,col){g.fillStyle=col||P.ink;g.font='600 '+(sz||12)+'px Inter,sans-serif';g.fillText(s,x,y)}
+function moth(g,x,y,t,col){const f=Math.abs(Math.sin(t*12))*5+3;g.fillStyle=col||'#d8d2f0';g.beginPath();g.ellipse(x-4,y,f,5,-.5,0,TAU);g.ellipse(x+4,y,f,5,.5,0,TAU);g.fill();g.fillStyle='#4a405e';g.fillRect(x-1,y-4,2,8)}
+// keyframes: {t,x,y,r,a:[ax,ay] rope anchor,e:rope extension,f:facing,o:opacity,rd:roll ready}
+function at(K,t){if(t<=K[0].t)return K[0];for(let i=1;i<K.length;i++){const a=K[i-1],b=K[i];if(t<=b.t){const u=(t-a.t)/((b.t-a.t)||1);
+  return {x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),r:lerp(a.r||0,b.r||0,u),a:(a.a&&b.a&&a.a===b.a)?a.a:(u<.5?a.a:b.a),e:lerp(a.e==null?1:a.e,b.e==null?1:b.e,u),f:b.f||a.f||1,o:lerp(a.o==null?1:a.o,b.o==null?1:b.o,u),rd:a.rd}}}return K[K.length-1]}
+function drawK(g,K,t){const s=at(K,t);if(s.a)rope(g,s.x+2*(s.f||1),s.y-18,s.a[0],s.a[1],P.rope,s.e);wren(g,s.x,s.y,s.f,s.r,s.o);if(s.rd)glow(g,s.x,s.y-38,P.scarf,8);return s}
+function pend(K,A,L,w,th0,td0,t0,dur){let th=th0,td=td0;for(let s=0;s<=dur+1e-6;s+=0.04){th=th0*Math.cos(w*s)+td0/w*Math.sin(w*s);td=-th0*w*Math.sin(w*s)+td0*Math.cos(w*s);K.push({t:t0+s,x:A[0]+L*Math.sin(th),y:A[1]+L*Math.cos(th),a:A})}
+  return {x:A[0]+L*Math.sin(th),y:A[1]+L*Math.cos(th),vx:L*td*Math.cos(th),vy:-L*td*Math.sin(th),t:t0+dur}}
+function fly(K,s,landY,minX,spin){let x=s.x,y=s.y,vx=s.vx,vy=s.vy,t=s.t,r=0;for(let i=0;i<60;i++){t+=0.04;vy+=320*.04;x+=vx*.04;y+=vy*.04;if(spin)r+=spin*.04;if(vy>0&&y>=landY&&x>=minX){y=landY;K.push({t,x,y,r:0});break}K.push({t,x,y,r})}return {x,y,t}}
+function pull(K,A,from,toLen,t0,dur){const dx=from[0]-A[0],dy=from[1]-A[1],d=Math.hypot(dx,dy),th=Math.atan2(dx,dy);for(let s=0;s<=dur+1e-6;s+=0.04){const L=lerp(d,toLen,s/dur);K.push({t:t0+s,x:A[0]+L*Math.sin(th),y:A[1]+L*Math.cos(th),a:A})}return th}
+function cyc(t,p){return t%p}
+const SCENES={};
+// Q1 how the hook moves
+(function(){const A=[170,40];const K=[];const s=pend(K,A,130,2.4,-1,0,0,3.49);const e=fly(K,s,170,400);K.push({t:5,x:e.x,y:170});
+  SCENES.swing=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,110);ledge(g,400,170,80);ring(g,A[0],A[1],t,P.hook,true);drawK(g,K,cyc(t,5));cap(g,'Swing')}})();
+(function(){const H=[300,60];const K=[{t:0,x:70,y:220},{t:.3,x:70,y:220,a:H,e:0},{t:.6,x:70,y:220,a:H,e:1}];pull(K,H,[70,220],36,.64,.5);K.push({t:1.35,x:330,y:80},{t:1.5,x:345,y:90},{t:3,x:345,y:90});
+  SCENES.pull=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,170);ledge(g,310,90,170);ring(g,H[0],H[1],t,P.hook,true);drawK(g,K,cyc(t,3));cap(g,'Pull')}})();
+(function(){const H=[240,50];const K=[{t:0,x:60,y:220},{t:.2,x:60,y:220,a:H,e:0},{t:.5,x:60,y:220,a:H,e:1}];const th=pull(K,H,[60,220],110,.54,.5);const s=pend(K,H,110,2.6,th,0,1.08,.86);const e=fly(K,s,170,380);K.push({t:4.4,x:e.x,y:170});
+  SCENES.both=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,120);ledge(g,380,170,100);ring(g,H[0],H[1],t,P.hook,true);drawK(g,K,cyc(t,4.4));cap(g,'Pull, then hold to swing')}})();
+// Q2 what the hook grabs
+SCENES.points=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,480);const pts=[[150,80],[290,55],[420,95]];const x=50+cyc(t,6)*60;let aim=null;for(const p of pts){if(p[0]>x-10&&Math.hypot(p[0]-x,p[1]-200)<260){aim=p;break}}
+  for(const p of pts)ring(g,p[0],p[1],t,P.hook,p===aim);if(aim)dash(g,x+2,202,aim[0],aim[1]);wren(g,x,220,1);cap(g,'Aims at the nearest point')};
+SCENES.beams=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,480);beam(g,110,60,160);beam(g,320,90,140);const rx=240+200*Math.sin(t*.9),ry=75+25*Math.sin(t*1.7);const on=(rx>110&&rx<270&&Math.abs(ry-64)<12)||(rx>320&&rx<460&&Math.abs(ry-94)<12);
+  dash(g,92,202,rx,ry,on?'#9fe0a0cc':'#a9a2b899');g.strokeStyle=on?'#9fe0a0':'#a9a2b8';g.lineWidth=2;g.beginPath();g.arc(rx,ry,7,0,TAU);g.moveTo(rx-11,ry);g.lineTo(rx+11,ry);g.moveTo(rx,ry-11);g.lineTo(rx,ry+11);g.stroke();wren(g,90,220,1);cap(g,'Aim anywhere on wood')};
+SCENES.moths=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,480);ring(g,120,80,t,P.hook,false);ring(g,420,90,t,P.hook,false);const mx=270+60*Math.sin(t*.8),my=70+18*Math.sin(t*1.6);glow(g,mx,my,'#d8d2f0',26);moth(g,mx,my,t);dash(g,92,202,mx,my,'#d8d2f0aa');wren(g,90,220,1);cap(g,'Rings and drifting moths')};
+// Q3 the roll
+(function(){const K=[{t:0,x:50,y:220},{t:.8,x:150,y:220},{t:1.4,x:270,y:220,r:TAU},{t:1.5,x:280,y:220},{t:3,x:280,y:220}];
+  SCENES.rollGround=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,480);foe(g,215,220,t);drawK(g,K,cyc(t,3));cap(g,'On the ground, as today')}})();
+(function(){const K=[{t:0,x:60,y:220},{t:.5,x:150,y:135},{t:.7,x:180,y:128},{t:1,x:290,y:128,r:TAU},{t:1.6,x:350,y:220},{t:3,x:350,y:220}];
+  SCENES.rollAir=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,120);ledge(g,320,220,160);drawK(g,K,cyc(t,3));cap(g,'Once in the air, then land')}})();
+(function(){const H1=[150,55],H2=[360,55];const K=[{t:0,x:40,y:220,rd:1},{t:.2,x:40,y:220,a:H1,e:0,rd:1},{t:.4,x:40,y:220,a:H1,e:1,rd:1}];pull(K,H1,[40,220],70,.44,.45);
+  K.push({t:1.05,x:190,y:110,rd:1},{t:1.3,x:270,y:115,r:TAU},{t:1.38,x:276,y:120,a:H2,e:0},{t:1.5,x:276,y:120,a:H2,e:1,rd:1});pull(K,H2,[276,120],70,1.54,.3);K.push({t:2.1,x:420,y:105,rd:1},{t:2.35,x:470,y:120,r:TAU},{t:3,x:470,y:170},{t:3.6,x:470,y:170});
+  SCENES.rollHook=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,90);ledge(g,440,170,40);ring(g,H1[0],H1[1],t);ring(g,H2[0],H2[1],t);drawK(g,K,cyc(t,3.6));cap(g,'Roll back on every hook')}})();
+// Q4 weapons
+function slots(g,a,b){[[a,12],[b,92]].forEach(([s,x])=>{g.fillStyle='#00000088';g.fillRect(x,226,74,30);g.strokeStyle='#5a5070';g.strokeRect(x+.5,226.5,73,29);txt(g,s,x+8,252,15)})}
+SCENES.wSword=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,200,480);const c=cyc(t,1.2);foe(g,290,200,t);wren(g,240,200,1);if(c<.35){g.strokeStyle='#f1ece2cc';g.lineWidth=3;g.beginPath();g.arc(248,178,26,-1.3+c*4,-0.2+c*4);g.stroke()}slots(g,'Sword','Knife');cap(g,'The two starters')};
+(function(){const K=[{t:0,x:120,y:200},{t:3,x:120,y:200}];
+  SCENES.wYank=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,200,250);ledge(g,300,110,180);const c=cyc(t,3);let fx=360,fy=110;if(c>.3&&c<.6){rope(g,124,182,360,100,P.rope,(c-.3)/.3)}else if(c>=.6&&c<1.2){const u=(c-.6)/.6;fx=lerp(360,170,u);fy=lerp(110,200,u)-Math.sin(u*Math.PI)*30;rope(g,124,182,fx,fy-8)}else if(c>=1.2){fx=170;fy=200;txt(g,'bump',145,160,17,'#f2c26b')}
+  foe(g,fx,fy,t);drawK(g,K,c);slots(g,'Sword','Hook');cap(g,'The hook pulls a foe off its ledge')}})();
+SCENES.wBow=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,200,250);ledge(g,300,110,180);foe(g,370,110,t);wren(g,120,200,1);const c=cyc(t,1);const ax=lerp(130,365,c),ay=lerp(180,100,c);g.strokeStyle='#e8e0c8';g.lineWidth=2;g.beginPath();g.moveTo(ax-10,ay+3.5);g.lineTo(ax,ay);g.stroke();slots(g,'Sword','Bow');cap(g,'A bow from the start')};
+// Q5 looks
+SCENES.ropes=(g,t,w,h)=>{sky(g,w,h);const C=[['Ember','#b8582e'],['Moss','#5e7a44'],['Plum','#6e4a78'],['Frost','#9fb8c8']];C.forEach(([n,c],i)=>{const x=80+i*108,y=30,a=.35*Math.sin(t*1.8+i);const ex=x+150*Math.sin(a),ey=y+150*Math.cos(a);ring(g,x,y,t);g.strokeStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.stroke();wren(g,ex-2,ey+30,1);txt(g,n,x-20,262,17)})};
+SCENES.trails=(g,t,w,h)=>{sky(g,w,h);const C=[['Will o wisp','#9fe0d0'],['Ash','#b0a8a0'],['Glow worms','#c8f07a'],['Rain','#8fb0e8']];C.forEach(([n,c],i)=>{const y=50+i*55;for(let k=0;k<12;k++){const x=(480-((t*90+k*40)%480));glow(g,x,y,c,8-k*.4)}txt(g,n,12,y+22,16)})};
+// Q6 level shapes, drawn as small maps
+function along(poly,u){let L=0;const seg=[];for(let i=1;i<poly.length;i++){const d=Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]);seg.push(d);L+=d}let s=u*L;for(let i=0;i<seg.length;i++){if(s<=seg[i]){const v=s/seg[i];return [lerp(poly[i][0],poly[i+1][0],v),lerp(poly[i][1],poly[i+1][1],v)]}s-=seg[i]}return poly[poly.length-1]}
+function mapBg(g,w,h){g.fillStyle='#120e1c';g.fillRect(0,0,w,h)}
+function blocks(g,R){g.fillStyle=P.rock;for(const r of R)g.fillRect(r[0],r[1],r[2],r[3]);g.fillStyle=P.moss;for(const r of R)g.fillRect(r[0],r[1],r[2],2)}
+function door(g,x,y,t){glow(g,x,y-8,'#f2c26b',22+2*Math.sin(t*3));g.fillStyle='#ffd88a';g.fillRect(x-5,y-16,10,16)}
+function home(g,x,y){g.fillStyle='#6a4a3a';g.fillRect(x-9,y-12,18,12);g.fillStyle='#4a6a4a';g.beginPath();g.moveTo(x-12,y-12);g.lineTo(x,y-22);g.lineTo(x+12,y-12);g.fill();g.fillStyle='#ffd88a';g.fillRect(x-3,y-9,5,5)}
+function dot(g,p,col){glow(g,p[0],p[1],col||P.wren,12);g.fillStyle=col||'#7fe0d8';g.beginPath();g.arc(p[0],p[1],3.5,0,TAU);g.fill()}
+function route(g,poly,col){g.save();g.setLineDash([4,5]);g.strokeStyle=col||'#7fe0d855';g.lineWidth=1.5;g.beginPath();g.moveTo(poly[0][0],poly[0][1]);for(const p of poly)g.lineTo(p[0],p[1]);g.stroke();g.restore()}
+SCENES.mapClimb=(g,t,w,h)=>{mapBg(g,w,h);blocks(g,[[0,255,480,15],[150,215,80,8],[260,180,80,8],[120,140,90,8],[240,100,90,8],[300,55,110,8],[0,0,30,270],[450,0,30,270]]);const pts=[[60,215],[180,180],[300,140],[160,100],[280,60],[340,30]];[[200,150],[320,110],[180,70],[300,25]].forEach(p=>ring(g,p[0],p[1],t));
+  const poly=[[50,255],[180,215],[300,180],[160,140],[280,100],[350,55]];route(g,poly);door(g,380,55,t);home(g,50,255);dot(g,along(poly,cyc(t,5)/5));cap(g,'Start low, door at the top')};
+SCENES.mapDrop=(g,t,w,h)=>{mapBg(g,w,h);blocks(g,[[0,50,140,8],[170,95,90,8],[80,140,100,8],[220,185,120,8],[360,240,120,30],[0,0,480,6]]);[[240,40],[110,95]].forEach(p=>ring(g,p[0],p[1],t,P.blue));const poly=[[40,50],[200,95],[120,140],[260,185],[420,240]];route(g,poly);route(g,[[230,185],[240,40]],'#9fc4ff88');
+  g.fillStyle='#ffe08a';g.beginPath();g.arc(240,26,4,0,TAU);g.fill();txt(g,'secret',252,32,16,'#ffe08a');home(g,40,50);door(g,450,240,t);dot(g,along(poly,cyc(t,5)/5));cap(g,'Start high, go down')};
+SCENES.mapBoth=(g,t,w,h)=>{mapBg(g,w,h);blocks(g,[[0,150,480,10],[60,60,80,6],[180,45,80,6],[300,60,80,6],[0,250,480,20],[0,160,30,90],[450,160,30,90],[130,205,60,8],[290,215,60,8]]);[[120,25],[240,15],[360,25]].forEach(p=>ring(g,p[0],p[1],t));
+  const hi=[[30,150],[100,60],[220,45],[340,60],[440,150]],lo=[[30,150],[60,250],[160,205],[250,250],[320,215],[420,250],[440,150]];route(g,hi);route(g,lo,'#e5a23a55');home(g,25,150);door(g,455,150,t);dot(g,along(hi,cyc(t,3.5)/3.5));dot(g,along(lo,cyc(t,7)/7),'#e5a23a');cap(g,'High route fast, low route chests')};
+SCENES.mapRooms=(g,t,w,h)=>{mapBg(g,w,h);const R=[[20,150],[130,150],[240,150],[240,40],[350,40],[350,150],[460,150]];const r=60;R.slice(0,6).forEach(([x,y],i)=>{g.strokeStyle='#5a5070';g.lineWidth=2;g.strokeRect(x,y,100,90);g.fillStyle='#1f1a2c';g.fillRect(x+2,y+2,96,86);ring(g,x+50,y+25,t+i)});const poly=[[60,210],[180,210],[290,210],[290,95],[400,95],[400,210],[450,210]];route(g,poly);door(g,455,240,t);dot(g,along(poly,cyc(t,6)/6));cap(g,'Rooms joined by doors')};
+// Q7 how levels link
+function lvl(g,x,y,n,on){g.fillStyle=on?'#2e2a40':'#1f1a2c';g.fillRect(x,y,96,54);g.strokeStyle=on?P.hook:'#5a5070';g.lineWidth=2;g.strokeRect(x,y,96,54);txt(g,n,x+10,y+34,17)}
+SCENES.linkTrail=(g,t,w,h)=>{sky(g,w,h);home(g,30,150);const L=[['Level 1',60],['Level 2',190],['Level 3',320]];const c=cyc(t,6),k=Math.min(2,Math.floor(c/1.6));L.forEach(([n,x],i)=>lvl(g,x,110,n,i===k));for(const x of [160,290]){txt(g,'door',x-2,98,15,'#f2c26b');g.strokeStyle=P.hook;g.beginPath();g.moveTo(x,137);g.lineTo(x+26,137);g.stroke()}
+  route(g,[[420,170],[420,215],[30,215],[30,155]],'#e5a23a88');txt(g,'Tired: home, then level 1',120,206,16,'#e5a23a');dot(g,[108+k*130,165]);cap(g,'Each door leads to the next level')};
+SCENES.linkHub=(g,t,w,h)=>{sky(g,w,h);home(g,80,150);const L=[['Level 1',300,40],['Level 2',300,110],['Level 3',300,180]];const k=Math.floor(cyc(t,6)/2);L.forEach(([n,x,y],i)=>{route(g,[[95,140],[x,y+27]]);lvl(g,x,y,n,i===k)});const u=(cyc(t,2))/2;dot(g,[lerp(95,300,u),lerp(140,L[k][2]+27,u)]);cap(g,'Pick a level at the cottage door')};
+SCENES.linkWorld=(g,t,w,h)=>{mapBg(g,w,h);const Z=[['Canopy',150,20,180,70],['Hollow',20,100,160,80],['Roots',150,190,180,70],['Ruins',300,100,160,80]];Z.forEach(([n,x,y,ww,hh])=>{g.fillStyle='#1f1a2c';g.fillRect(x,y,ww,hh);g.strokeStyle='#5a5070';g.strokeRect(x,y,ww,hh);txt(g,n,x+8,y+22,17)});home(g,240,150);
+  const a=t*.7;dot(g,[240+120*Math.cos(a),140+70*Math.sin(a)]);cap(g,'One map, the cottage in the middle')};
+// Q8 falling
+function fallScene(g,t,w,h,mode){sky(g,w,h);const floor=mode==='floor';ledge(g,0,200,200);ledge(g,290,200,190);if(floor){ledge(g,200,255,90)}lantern(g,70,150,true,t);const c=cyc(t,4);let x,y,o=1,e=.8;
+  if(c<1){x=lerp(110,215,c);y=200}else if(c<1.6){x=lerp(215,240,(c-1)/.6);y=lerp(200,floor?255:300,(c-1)/.6);o=floor?1:1-(c-1)/.6}else if(floor){if(c<2.4){x=240;y=255}else{const u=Math.min(1,(c-2.4)/.6);x=lerp(240,300,u);y=lerp(255,200,u);rope(g,x+2,y-18,320,140);ring(g,320,140,t,P.hook,true)}}else{x=mode==='lantern'?80:190;y=200;o=Math.min(1,(c-1.6)/.6);e=mode==='lantern'?.72:.8}
+  if(mode==='lantern'&&c>=1.6)e=.72;if(!floor||c<2.4)ring(g,320,140,t,P.hook,false);wren(g,x,y,1,0,o);bar(g,e,290,12)}
+SCENES.fallLantern=(g,t,w,h)=>{fallScene(g,t,w,h,'lantern');cap(g,'Back at the last lit lantern')};
+SCENES.fallFree=(g,t,w,h)=>{fallScene(g,t,w,h,'free');cap(g,'Back at the edge, no cost')};
+SCENES.fallFloor=(g,t,w,h)=>{fallScene(g,t,w,h,'floor');cap(g,'Land below, hook back up')};
+// Q9 and Q10 ideas
+(function(){const L=[[130,70],[260,50],[390,75]];const K=[{t:0,x:40,y:220}];let x=40,y=220,tt=0;L.forEach(p=>{K.push({t:tt+.2,x,y,a:p,e:0},{t:tt+.4,x,y,a:p,e:1});pull(K,p,[x,y],60,tt+.44,.4);x=p[0]+30;y=p[1]+80;tt+=1.2;K.push({t:tt,x,y})});K.push({t:4.5,x:440,y:200},{t:5,x:440,y:200});
+  SCENES.ideaLantern=(g,t,w,h)=>{const c=cyc(t,5);sky(g,w,h);ledge(g,0,220,90);ledge(g,400,200,80);L.forEach((p,i)=>lantern(g,p[0],p[1],c>i*1.2+.8,t));drawK(g,K,c);cap(g,'Hook a lantern to light it')}})();
+SCENES.ideaKeepsakes=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,200,100);ledge(g,380,230,100);const c=cyc(t,4);const x=lerp(80,420,c/4),y=lerp(120,230,Math.min(1,c/3.6))+6*Math.sin(t*5);wren(g,x,y,1);g.fillStyle='#e8e0d0';g.beginPath();g.ellipse(x-14,y-40,4,12,.6,0,TAU);g.fill();
+  txt(g,'Owl feather: glide',250,40,18,P.hook)};
+(function(){const H=[[120,50],[240,45],[360,55]];const K=[{t:0,x:30,y:220}];let x=30,y=220,tt=0;H.forEach(p=>{K.push({t:tt+.15,x,y,a:p,e:0},{t:tt+.3,x,y,a:p,e:1});pull(K,p,[x,y],70,tt+.32,.35);x=p[0]+40;y=p[1]+90;tt+=1;K.push({t:tt,x,y})});K.push({t:3.6,x:440,y:200},{t:4.2,x:440,y:200});
+  SCENES.ideaFlow=(g,t,w,h)=>{const c=cyc(t,4.2);sky(g,w,h);ledge(g,0,220,60);ledge(g,410,200,70);H.forEach(p=>ring(g,p[0],p[1],t));const n=H.filter((p,i)=>c>i+.6).length;bar(g,.55+.06*n,290,12);drawK(g,K,c);for(let i=0;i<n;i++)txt(g,'+',H[i][0]-4,H[i][1]-14,14,'#e5a23a');cap(g,'Each hook gives energy back')}})();
+SCENES.ideaMap=(g,t,w,h)=>{mapBg(g,w,h);const cols=16,rows=8,cw=26,ch=26,ox=32,oy=28;const n=Math.floor(cyc(t,6)/6*cols*rows*1.2);let k=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=(r%2?cols-1-c:c)+r*cols;const on=i<n;g.fillStyle=on?((r*7+c*3)%5===0?'#3b3150':'#2a2236'):'#0d0a14';g.fillRect(ox+c*cw,oy+r*ch,cw-2,ch-2);k++}
+  if(n>20){g.fillStyle='#ffe08a';g.fillRect(ox+3*cw+8,oy+8,8,8)}if(n>60){txt(g,'*',ox+9*cw+8,oy+3*ch+18,16,'#9fc4ff')}cap(g,'The map fills in as you go')};
+(function(){const M=t=>[250+30*Math.sin(t*1.3),lerp(190,60,Math.min(1,cyc(t,5)/3.2))];
+  SCENES.ideaMoth=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,220,200);ledge(g,320,70,160);const c=cyc(t,5);const m=M(t);let wx=m[0],wy=m[1]+70;if(c>3.2){wx=lerp(m[0],350,Math.min(1,(c-3.2)/.4));wy=70}else rope(g,wx+2,wy-18,m[0],m[1]);glow(g,m[0],m[1],'#d8d2f0',30);moth(g,m[0],m[1],t);wren(g,wx,wy,1);cap(g,'Hook a moth and it lifts you')}})();
+SCENES.ideaBell=(g,t,w,h)=>{sky(g,w,h);ledge(g,180,60,120);const a=.5*Math.sin(t*6);g.save();g.translate(240,20);g.rotate(a);g.fillStyle='#c8a050';g.beginPath();g.moveTo(-12,26);g.quadraticCurveTo(-10,4,0,2);g.quadraticCurveTo(10,4,12,26);g.fill();g.restore();for(let i=0;i<3;i++){const r=((t*60+i*40)%120);g.strokeStyle=`rgba(242,194,107,${1-r/120})`;g.beginPath();g.arc(240,30,r,0,TAU);g.stroke()}
+  wren(g,215,60,1);[[60,200],[420,180],[110,240]].forEach((p,i)=>{if(Math.sin(t*4+i)>0){g.fillStyle='#ffe08a';g.beginPath();g.arc(p[0],p[1],3,0,TAU);g.fill()}});g.fillStyle='#6a4a3a';g.fillRect(320,40,40,20);g.fillStyle='#4a6a4a';g.fillRect(316,30,48,10);txt(g,'Pip',326,56,14);cap(g,'Ring the bell at the top')};
+SCENES.ideaElite=(g,t,w,h)=>{sky(g,w,h);ledge(g,0,210,480);const c=cyc(t,4);if(c<2.2){foe(g,300,210,t,true)}else{const u=Math.min(1,(c-2.2)/.4);glow(g,300,195,'#9fc4ff',30);g.fillStyle='#c8b8e8';g.fillRect(292,190-10*u,16,4);txt(g,'Fine Moth Dagger',228,168,17,'#9fc4ff')}wren(g,240,210,1);cap(g,'A glowing foe carries Fine gear')};
+SCENES.ideaDusk=(g,t,w,h)=>{const c=cyc(t,8)/8;sky(g,w,h,c);ledge(g,0,210,480);lantern(g,120,120,true,t);ring(g,260,90,t,P.hook,c>.5);lantern(g,400,110,true,t);g.fillStyle=`rgba(0,0,0,${.45*c})`;g.fillRect(0,0,w,h);glow(g,120,124,'#f2c26b',30+30*c);glow(g,400,114,'#f2c26b',30+30*c);ring(g,260,90,t,P.hook,c>.5);wren(g,200,210,1);bar(g,1-c*.9,290,12);cap(g,'Darker as energy runs down')};
+const DECISION={
+  title:"Home by Dusk: the hook, new levels and what comes next",
+  intro:"Home by Dusk turns into a game about moving fast and high. A grappling hook, levels that go up and down, more levels and no whip. Pick how each piece works. My pick is marked Recommended on each question.",
+  note:"The roll is already in the game: L or Shift on a keyboard, B on a controller, Roll on touch. Question 3 asks if it should do more. Level names on this page are placeholders. Plan after your picks: 0.14.0 the hook, the whip out and the roll change, tried on new hook points in the hollow. 0.15.0 the hollow rebuilt in the shape you pick, with the fall rule. 0.16.0 level 2 and how levels link. Then one level or one idea per release. Press Copy my picks and paste them in the chat.",
+  label:"Home by Dusk hook and levels picks",
+  questions:[
+    {id:"hook",name:"1. How the hook moves Wren",sub:"The heart of the new game. All three are moving sketches.",options:[
+      {title:"Swing",media:{draw:'swing'},meta:["Hook a point above and swing on the rope. Let go to fly","The faster the swing, the farther she flies. The most skill, the hardest to learn on a phone"]},
+      {title:"Pull",media:{draw:'pull'},meta:["The hook reels Wren straight to the point, then a small hop","Simple and fast for climbing. Crossing wide gaps needs hook points close together"]},
+      {title:"Pull, then hold to swing",rec:true,media:{draw:'both'},meta:["Press to pull toward the point. Keep holding and she stays on the rope and swings. Let go to fly","Climbs fast and crosses gaps with one button. Why: it gives both kinds of movement you asked for"]}]},
+    {id:"grab",name:"2. What the hook can grab",sub:"This decides how levels are built and how aiming works on a phone.",options:[
+      {title:"Glowing hook points",rec:true,media:{draw:'points'},meta:["Iron rings, branch knots and lanterns, placed by hand","The hook aims at the nearest point ahead on its own, so a thumb can do it. Why: touch is a big share of your players"]},
+      {title:"Any wooden beam",media:{draw:'beams'},meta:["Aim the hook freely with the stick or a drag on the screen","More freedom. Hard on touch and much harder to build levels around"]},
+      {title:"Hook points and drifting moths",media:{draw:'moths'},meta:["The hollow's moths become living hook points that drift on their own paths","More alive and more timing. Builds on option A"]}]},
+    {id:"roll",name:"3. The roll",sub:"Wren already rolls on the ground with dodge frames.",options:[
+      {title:"Keep it as it is",media:{draw:'rollGround'},meta:["A ground roll through danger","No change to learn"]},
+      {title:"Air roll, once a jump",media:{draw:'rollAir'},meta:["Roll in the air too: a short burst sideways","Fixes a jump that falls short"]},
+      {title:"Air roll, back on every hook",rec:true,media:{draw:'rollHook'},meta:["One air roll, given back each time the hook grabs","Swing, let go, roll, hook again. Long chains never touch the ground. Why: that chain is the fast movement you described"]}]},
+    {id:"fight",name:"4. What Wren fights with now",sub:"The whip leaves every trip. It stays in the data only so old saves still load.",options:[
+      {title:"Sword and knife",media:{draw:'wSword'},meta:["The Rusty Sword and the Twig Knife at the start of each trip","Plain and quick. The hook is for moving only"]},
+      {title:"Sword, and the hook yanks foes",rec:true,media:{draw:'wYank'},meta:["Hook a small foe to pull it off its ledge and stun it","Why: the hook stays the star in a fight, so fights never stop the movement"]},
+      {title:"Sword and bow",media:{draw:'wBow'},meta:["The Hunting Bow from the start","Handy in tall levels where foes sit above or below you"]}]},
+    {id:"looks",name:"5. The four whip colours you earn with levels",sub:"Ember, Moss, Plum and Frost unlock at levels 3, 5, 7 and 9 today.",options:[
+      {title:"Rope colours",rec:true,media:{draw:'ropes'},meta:["The same four colours dye the hook's rope","Anyone who earned a whip colour keeps it as a rope colour. Why: nothing you earned is lost"]},
+      {title:"Four more trails",media:{draw:'trails'},meta:["Swap the whip colours for four new trails behind Wren","Owned whip colours turn into the matching trail"]}]},
+    {id:"shape",name:"6. The shape of the levels",sub:"Small maps of one level each. The dot is Wren.",options:[
+      {title:"The climb",media:{draw:'mapClimb'},meta:["Start at the bottom, the door at the top","Every level is a tower of hook points"]},
+      {title:"The drop",media:{draw:'mapDrop'},meta:["Start high and go down into roots and caves","The hook brings you back up to secrets you passed"]},
+      {title:"High and low routes",rec:true,media:{draw:'mapBoth'},meta:["A high route through the canopy and a low route through the roots, both to the door","The high one is fast with the hook. The low one holds more chests. Why: fast movement gets a reward and slow players still find things"]},
+      {title:"Small rooms",media:{draw:'mapRooms'},meta:["Six to eight screen-size rooms joined by doors","Each room is one hook idea. Easiest to build and to test"]}]},
+    {id:"link",name:"7. How the levels link",sub:"Today the door past Pip's cart starts the same hollow again.",options:[
+      {title:"Each door leads on",rec:true,media:{draw:'linkTrail'},meta:["The door leads to the next level. Run 2 is level 2","Gear tiers already rise with the run, so loot rises with the levels. Going home starts at level 1. Why: it keeps the loop you have"]},
+      {title:"Pick from home",media:{draw:'linkHub'},meta:["The cottage door opens onto every level you have reached","You choose where to go each trip"]},
+      {title:"One big map",media:{draw:'linkWorld'},meta:["The levels join into one map with the cottage in the middle","The most exploring. The biggest build"]}]},
+    {id:"fall",name:"8. Falling",sub:"Tall levels have drops. The game stays calm: no lives and no game over.",options:[
+      {title:"Back to the last lit lantern",rec:true,media:{draw:'fallLantern'},meta:["A fall costs a little energy and puts Wren at the last lantern she lit","Why: a small cost makes the hook matter, and it fits idea 9A"]},
+      {title:"Back to the edge, no cost",media:{draw:'fallFree'},meta:["Just back on the ledge she fell from","The calmest"]},
+      {title:"Nothing to fall into",media:{draw:'fallFloor'},meta:["Every drop has a floor below. A fall only means a longer way up","No reset at all. Levels need more floor space"]}]},
+    {id:"idea1",name:"9. The first new idea after the hook",sub:"Ideas from this game's own pieces: its torches, keepsakes, energy and journal.",options:[
+      {title:"Lantern hook points",rec:true,media:{draw:'ideaLantern'},meta:["Hooking an unlit lantern lights it. Lit lanterns are where a fall brings you back","Why: it ties the hook, falling and the game's name together"]},
+      {title:"Keepsakes become moves",media:{draw:'ideaKeepsakes'},meta:["The six keepsakes add moves: the owl feather glides after a swing, the iron key opens shortcut gates, the whistle calls a moth, the compass points to a secret","They are found forever, so the moves stay"]},
+      {title:"Hooks give energy back",media:{draw:'ideaFlow'},meta:["Each hook in a row, without touching the ground, gives back a little energy","Moving well makes a trip last longer. No timer"]},
+      {title:"A journal map",media:{draw:'ideaMap'},meta:["Each level's map fills in as you explore, with chests, keepsakes and hook routes marked","The safe pick. Tall levels make it more useful"]}]},
+    {id:"idea2",name:"10. A second new idea",sub:"One more for later releases.",options:[
+      {title:"Moth lift",media:{draw:'ideaMoth'},meta:["Hook a moth and it carries Wren up slowly as it flutters","A calm way up the tallest spots"]},
+      {title:"A bell at the top",media:{draw:'ideaBell'},meta:["Each level has a bell at its highest point. Ringing it calls Pip's cart there and shows that level's secrets for the trip","A reason to climb high"]},
+      {title:"Elite foes with Fine gear",media:{draw:'ideaElite'},meta:["A glowing foe carries a Fine item and more coins. Still low risk","Idea 10 from the backlog. Pairs with gear tiers"]},
+      {title:"Dusk falls over a trip",rec:true,media:{draw:'ideaDusk'},meta:["The sky darkens as energy runs down. Lanterns and hook points glow brighter at night","Looks only. Why: it is what the game's name promises, and it shows how long you have left"]}]}
+  ]
+};
+
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
