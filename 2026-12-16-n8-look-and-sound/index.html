@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N8 storm salvage: look and sound</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&family=Patua+One&family=Saira+Stencil+One&family=Lilita+One&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#111b1c;--card:#1b2a2b;--ink:#eef2ea;--mute:#9fb1ac;--acc:#f2c230}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2a3d3d;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2a3d3d;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2a3d3d;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0b1213ee;border-top:1px solid #2a3d3d;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#3d5653;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:34px 10px;text-align:center;background:linear-gradient(#8a9396,#3d6a60 55%,#17282a);color:#f6f1e2;font-size:40px;line-height:1.1;text-shadow:0 2px 0 #1b2a2b}
+.fontbox small{display:block;font:600 12px Inter,sans-serif;color:#e3ebe6;text-shadow:none;margin-top:10px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const NAME = "Gone Diving";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const P = {slate:'#2e4a45', deep:'#13211f', kelp:'#5a4a2a', kelp2:'#6e5c30', basalt:'#22262a', yellow:'#f2c230', yellowDark:'#b88d14',
+  red:'#b8432f', redDark:'#7e2a1d', hull:'#e9e4d6', brassDark:'#8a6428'};
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const mixc = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+function fadeLoop(g, T, w, h, L) {
+  const a = T < 0.5 ? 1 - T / 0.5 : T > L - 0.5 ? (T - (L - 0.5)) / 0.5 : 0;
+  if (a > 0) { g.fillStyle = `rgba(8,14,14,${a})`; g.fillRect(0, 0, w, h); }
+}
+function bubbleRing(g, x, y, r, a) { g.strokeStyle = `rgba(230,245,240,${a})`; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
+
+const SCENES = {
+  // A: the brief's scene. Looking down over the boat's side, a yellow bag rises with a dinghy and breaks the surface.
+  rise(g, t, w, h) {
+    const L = 9, T = t % L, cx = w * 0.5, cy = h * 0.42;
+    const gr = g.createRadialGradient(cx, cy, 10, cx, cy, w * 0.7);
+    gr.addColorStop(0, '#3d6a60'); gr.addColorStop(0.5, P.slate); gr.addColorStop(1, P.deep);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // kelp ribbons far below, swaying
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2, bx = side ? w + 10 : -10, by = h * (0.12 + i * 0.13), sw = Math.sin(t * 0.9 + i) * 14;
+      g.strokeStyle = i % 3 ? 'rgba(90,74,42,.75)' : 'rgba(110,92,48,.7)'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(w * (side ? 0.86 : 0.14), by + sw, w * (side ? 0.74 : 0.26) + sw, by + 20 + sw * 0.5); g.stroke();
+    }
+    // light ripples on the surface
+    g.strokeStyle = 'rgba(220,240,230,.10)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const y = (i * 37 + t * 8) % (h + 40) - 20; g.beginPath();
+      for (let x = 0; x <= w; x += 12) { const yy = y + Math.sin(x * 0.03 + t * 1.2 + i) * 5; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+      g.stroke();
+    }
+    // the load: k goes from deep (0) to the surface (1)
+    const k = ease(T / 5.5), up = T >= 5.5, bob = up ? Math.sin((T - 5.5) * 2.4) * 3 : 0;
+    const s = 0.18 + 0.82 * k, bx = cx + Math.sin(T * 0.6) * 8 * (1 - k), by = cy + bob, r = 34 * s;
+    g.save(); g.translate(bx + 14 * s, by + 26 * s); g.rotate(0.35); g.globalAlpha = 0.35 + 0.55 * k;
+    g.fillStyle = P.hull; g.beginPath(); g.ellipse(0, 0, 46 * s, 19 * s, 0, 0, 7); g.fill();
+    g.fillStyle = '#8a6a3e'; g.beginPath(); g.ellipse(0, 0, 39 * s, 14 * s, 0, 0, 7); g.fill();
+    g.fillStyle = P.hull; g.fillRect(-3 * s, -14 * s, 6 * s, 28 * s); g.restore(); g.globalAlpha = 1;
+    g.strokeStyle = `rgba(40,30,20,${0.3 + 0.5 * k})`; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 6 * s, by + 26 * s); g.moveTo(bx, by); g.lineTo(bx + 34 * s, by + 26 * s); g.stroke();
+    const bg = g.createRadialGradient(bx - r * 0.35, by - r * 0.35, r * 0.1, bx, by, r);
+    bg.addColorStop(0, '#ffe27a'); bg.addColorStop(0.6, P.yellow); bg.addColorStop(1, P.yellowDark);
+    g.fillStyle = bg; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(120,90,10,.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, r * 0.45, r, 0, 0, 7); g.stroke();
+    if (k < 1) { g.fillStyle = `rgba(23,40,38,${0.75 * (1 - k)})`; g.beginPath(); g.arc(bx + 8 * s, by + 12 * s, 62 * s, 0, 7); g.fill(); }
+    // bubbles coming up toward you grow as they near the surface
+    for (let i = 0; i < 14; i++) {
+      const p = (t * 0.35 + rnd(i)) % 1, ang = rnd(i + 40) * 6.28, d = (10 + 40 * rnd(i + 80)) * (0.5 + p);
+      bubbleRing(g, bx + Math.cos(ang) * d, by + Math.sin(ang) * d * 0.7, 1 + 4 * p, 0.55 * (1 - p));
+    }
+    if (up) {
+      const f = (T - 5.5) / 3.5;
+      for (let j = 0; j < 3; j++) {
+        const q = clamp(f * 1.6 - j * 0.18, 0, 1); if (q <= 0 || q >= 1) continue;
+        g.strokeStyle = `rgba(240,248,244,${0.8 * (1 - q)})`; g.lineWidth = 5 * (1 - q) + 1;
+        g.beginPath(); g.ellipse(bx, by, r + 10 + 80 * q, (r + 10 + 80 * q) * 0.8, 0, 0, 7); g.stroke();
+      }
+      const sp = clamp((T - 5.5) / 0.8, 0, 1);
+      if (sp < 1) for (let i = 0; i < 16; i++) {
+        const a = i / 16 * 6.28, d = r + 6 + 40 * sp; g.fillStyle = `rgba(245,250,248,${1 - sp})`;
+        g.beginPath(); g.arc(bx + Math.cos(a) * d, by + Math.sin(a) * d * 0.8, 2.5, 0, 7); g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(bx - r * 0.35, by - r * 0.4, r * 0.25, r * 0.14, -0.6, 0, 7); g.fill();
+    }
+    // the boat's red side and rail along the bottom, a coil of rope on it
+    g.fillStyle = P.red; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h - 34); g.quadraticCurveTo(w * 0.5, h - 56, w, h - 34); g.lineTo(w, h); g.fill();
+    g.fillStyle = '#d9cdb4'; g.beginPath(); g.moveTo(0, h - 34); g.quadraticCurveTo(w * 0.5, h - 56, w, h - 34); g.lineTo(w, h - 28); g.quadraticCurveTo(w * 0.5, h - 50, 0, h - 28); g.fill();
+    g.strokeStyle = '#c9b27a'; g.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(w * 0.8, h - 16, 16 - i * 4, 7 - i * 1.5, 0, 0, 7); g.stroke(); }
+    fadeLoop(g, T, w, h, L);
+  },
+  // B: side view. The boat lowers the bell on its cable and the bell's lamp finds a sunk dinghy.
+  bell(g, t, w, h) {
+    const L = 10, T = t % L, wl = h * 0.24;
+    const s = g.createLinearGradient(0, 0, 0, wl); s.addColorStop(0, '#9aa3a6'); s.addColorStop(1, '#c9cfcf'); g.fillStyle = s; g.fillRect(0, 0, w, wl);
+    g.fillStyle = '#5d6669'; g.beginPath(); g.moveTo(0, wl); g.lineTo(0, wl - 18); g.quadraticCurveTo(w * 0.2, wl - 34, w * 0.38, wl - 14); g.quadraticCurveTo(w * 0.7, wl - 28, w, wl - 10); g.lineTo(w, wl); g.fill();
+    const u = g.createLinearGradient(0, wl, 0, h); u.addColorStop(0, '#3d6a60'); u.addColorStop(0.5, P.slate); u.addColorStop(1, P.deep); g.fillStyle = u; g.fillRect(0, wl, w, h - wl);
+    for (let i = 0; i < 4; i++) { const x = w * (0.15 + i * 0.25) + Math.sin(t * 0.3 + i) * 10; g.fillStyle = 'rgba(220,240,230,.05)'; g.beginPath(); g.moveTo(x - 10, wl); g.lineTo(x + 14, wl); g.lineTo(x + 50, h); g.lineTo(x + 10, h); g.fill(); }
+    g.fillStyle = P.basalt; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * 0.86);
+    for (let x = 0; x <= w + 40; x += 40) g.lineTo(x, h * (0.84 + rnd(x) * 0.06));
+    g.lineTo(w, h); g.fill();
+    g.save(); g.translate(w * 0.62, h * 0.86); g.rotate(-0.12); g.fillStyle = '#d8d1bf';
+    g.beginPath(); g.moveTo(-42, -10); g.lineTo(38, -10); g.quadraticCurveTo(30, 8, 0, 8); g.quadraticCurveTo(-34, 8, -42, -10); g.fill();
+    g.fillStyle = '#8a6a3e'; g.fillRect(-36, -12, 72, 3); g.restore();
+    g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const bx = w * (0.04 + i * 0.115) + rnd(i) * 10, top = h * (0.45 + rnd(i + 3) * 0.25), sw = Math.sin(t * 0.8 + i) * 9;
+      const col = i % 2 ? P.kelp : P.kelp2; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(bx, h); g.bezierCurveTo(bx + 8 + sw * 0.3, h - (h - top) * 0.33, bx - 8 + sw * 0.6, h - (h - top) * 0.66, bx + sw, top); g.stroke();
+      for (let j = 1; j < 6; j++) {
+        const f = j / 6, y = h - (h - top) * f, x = bx + sw * f + Math.sin(f * 6) * 4, sd = j % 2 ? 1 : -1;
+        g.beginPath(); g.ellipse(x + sd * 6, y, 8, 3, sd * -0.6 + Math.sin(t + j) * 0.15, 0, 7); g.fill();
+      }
+    }
+    const rock = Math.sin(t * 1.1) * 0.03, bxb = w * 0.36;
+    g.save(); g.translate(bxb, wl); g.rotate(rock);
+    g.fillStyle = P.red; g.beginPath(); g.moveTo(-70, -14); g.lineTo(62, -14); g.lineTo(48, 10); g.lineTo(-58, 10); g.fill();
+    g.fillStyle = P.redDark; g.fillRect(-58, 4, 106, 6);
+    g.fillStyle = P.hull; g.fillRect(-46, -34, 34, 20); g.fillStyle = '#2b3b40'; g.fillRect(-40, -30, 10, 8); g.fillRect(-26, -30, 10, 8);
+    g.strokeStyle = '#d9cdb4'; g.lineWidth = 4; g.beginPath(); g.moveTo(34, -14); g.lineTo(66, -50); g.lineTo(76, -14); g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(235,242,240,.6)'; g.lineWidth = 2; g.beginPath();
+    for (let x = 0; x <= w; x += 8) { const y = wl + Math.sin(x * 0.05 + t * 1.6) * 2.5; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    const ax = bxb + 66 * Math.cos(rock) + 50 * Math.sin(rock), ay = wl + 66 * Math.sin(rock) - 50 * Math.cos(rock);
+    const depth = ease((T - 0.6) / 4.2), by = wl + 20 + depth * (h * 0.58 - wl - 20), sway = Math.sin(t * 0.9) * 0.05 * (0.3 + depth);
+    const bx = ax + Math.sin(sway) * (by - ay);
+    g.strokeStyle = '#2a2a2a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by - 22); g.stroke();
+    g.strokeStyle = P.yellow; g.lineWidth = 2; g.beginPath(); g.moveTo(ax - 6, ay + 4); g.quadraticCurveTo(ax - 30, (ay + by) / 2, bx - 10, by - 20); g.stroke();
+    const on = clamp((T - 4.8) / 0.6, 0, 1);
+    if (on > 0) {
+      const ang = Math.sin((T - 4.8) * 0.6) * 0.35 - 0.25;
+      g.save(); g.translate(bx, by + 4); g.rotate(ang);
+      const lg = g.createLinearGradient(0, 0, 0, 170); lg.addColorStop(0, `rgba(255,225,160,${0.45 * on})`); lg.addColorStop(1, 'rgba(255,225,160,0)');
+      g.fillStyle = lg; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(70, 170); g.lineTo(-70, 170); g.fill(); g.restore();
+    }
+    g.save(); g.translate(bx, by); g.rotate(sway);
+    const bb = g.createLinearGradient(-22, 0, 22, 0); bb.addColorStop(0, P.brassDark); bb.addColorStop(0.45, '#e2b866'); bb.addColorStop(1, P.brassDark);
+    g.fillStyle = bb; g.beginPath(); g.moveTo(-22, 10); g.quadraticCurveTo(-24, -22, 0, -24); g.quadraticCurveTo(24, -22, 22, 10); g.closePath(); g.fill();
+    g.fillStyle = P.brassDark; g.fillRect(-24, 8, 48, 5);
+    g.fillStyle = on > 0 ? `rgba(255,225,160,${0.6 + 0.4 * on})` : '#4a5a5a'; g.beginPath(); g.arc(0, -6, 7, 0, 7); g.fill();
+    g.strokeStyle = P.brassDark; g.lineWidth = 2; g.stroke(); g.restore();
+    for (let i = 0; i < 8; i++) { const p = (t * 0.4 + rnd(i + 7)) % 1; bubbleRing(g, bx + 8 + Math.sin(p * 9 + i) * 5, by - 20 - p * (by - wl - 20), 1.5 + 2 * p, 0.6 * (1 - p)); }
+    fadeLoop(g, T, w, h, L);
+  },
+  // C: the storm passes. Clouds roll off, the rain stops, the sea goes flat. A crate bobs by a sunk boat's mast.
+  storm(g, t, w, h) {
+    const L = 10, T = t % L, c = ease((T - 0.8) / 5), wl = h * 0.58;
+    const s = g.createLinearGradient(0, 0, 0, wl); s.addColorStop(0, mixc([52, 60, 66], [150, 178, 186], c)); s.addColorStop(1, mixc([92, 100, 104], [226, 222, 206], c));
+    g.fillStyle = s; g.fillRect(0, 0, w, wl + 20);
+    if (c > 0.4) { const a = (c - 0.4) / 0.6, sg = g.createRadialGradient(w * 0.78, wl - 30, 4, w * 0.78, wl - 30, 60); sg.addColorStop(0, `rgba(255,236,190,${0.8 * a})`); sg.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = sg; g.beginPath(); g.arc(w * 0.78, wl - 30, 60, 0, 7); g.fill(); }
+    for (let i = 0; i < 7; i++) {
+      const x = w * (rnd(i) * 1.1 - 0.05) + c * w * (0.9 + rnd(i + 5) * 0.6), y = h * (0.06 + rnd(i + 9) * 0.22), r = 28 + rnd(i + 2) * 26;
+      g.fillStyle = `rgba(${60 + c * 40},${66 + c * 40},${72 + c * 40},${0.92 - 0.3 * c})`;
+      for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(x + j * r * 0.6, y + Math.sin(j * 2) * 6, r * (0.7 + 0.2 * (j % 2)), 0, 7); g.fill(); }
+    }
+    const rain = 1 - ease((T - 0.5) / 2.5);
+    if (rain > 0) { g.strokeStyle = `rgba(200,210,215,${0.35 * rain})`; g.lineWidth = 1; for (let i = 0; i < 60; i++) { const x = (rnd(i) * w + t * 120) % w, y = (rnd(i + 60) * wl + t * 420) % wl; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 14); g.stroke(); } }
+    g.fillStyle = P.basalt; g.beginPath(); g.moveTo(0, wl + 20); g.lineTo(0, wl - 60); g.lineTo(w * 0.12, wl - 66); g.lineTo(w * 0.2, wl - 40); g.lineTo(w * 0.3, wl - 20); g.lineTo(w * 0.33, wl + 20); g.fill();
+    [['#b8432f', 12], ['#e9e4d6', 42], ['#3f5d6a', 70]].forEach(([col, x], i) => {
+      const y = wl - 88 + i * 6; g.fillStyle = col; g.fillRect(x, y, 24, 24);
+      g.fillStyle = '#2b2f33'; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 12, y - 12); g.lineTo(x + 27, y); g.fill();
+      if (c > 0.5) { g.fillStyle = 'rgba(255,220,140,.8)'; g.fillRect(x + 9, y + 8, 6, 6); }
+    });
+    const amp = 14 * (1 - c) + 2.5, wy = x => wl + Math.sin(x * 0.035 + t * 2) * amp * 0.6 + Math.sin(x * 0.09 - t * 1.3) * amp * 0.4;
+    const u = g.createLinearGradient(0, wl, 0, h); u.addColorStop(0, mixc([40, 58, 60], [70, 110, 100], c)); u.addColorStop(1, P.deep);
+    g.fillStyle = u; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, wy(x)); g.lineTo(w, h); g.fill();
+    if (c < 0.8) { g.fillStyle = `rgba(235,242,240,${0.6 * (1 - c / 0.8)})`; for (let i = 0; i < 10; i++) { const x = (i * 53 + t * 20) % w; g.beginPath(); g.ellipse(x, wy(x), 8, 2.5, 0, 0, 7); g.fill(); } }
+    const mx = w * 0.56;
+    g.fillStyle = 'rgba(20,30,30,.55)'; g.beginPath(); g.ellipse(mx + 4, h * 0.93, 60, 12, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(217,205,180,.3)'; g.lineWidth = 4; g.beginPath(); g.moveTo(mx, h * 0.92); g.lineTo(mx + 3, wy(mx)); g.stroke();
+    g.strokeStyle = '#d9cdb4'; g.beginPath(); g.moveTo(mx + 3, wy(mx)); g.lineTo(mx + 6, wl - 46); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.moveTo(mx + 5, wl - 34); g.lineTo(mx + 30, Math.min(wl - 8, wy(mx + 30))); g.stroke();
+    const cx = w * 0.8 - c * 30, cy = wy(cx);
+    g.save(); g.translate(cx, cy - 4); g.rotate(Math.sin(t * 1.6) * 0.25 * (1 - c * 0.7));
+    g.fillStyle = '#a5783f'; g.fillRect(-12, -12, 24, 20); g.strokeStyle = '#6e4f26'; g.lineWidth = 2; g.strokeRect(-12, -12, 24, 20);
+    g.beginPath(); g.moveTo(-12, -12); g.lineTo(12, 8); g.stroke(); g.restore();
+    if (c > 0.6) {
+      const a = (c - 0.6) / 0.4, gx = w * 0.2 + (T - 6) * 30, gy = h * 0.18 + Math.sin(t * 2) * 4, f = Math.sin(t * 6) * 5;
+      g.strokeStyle = `rgba(40,44,48,${a})`; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 12, gy - f); g.quadraticCurveTo(gx - 5, gy - 6, gx, gy); g.quadraticCurveTo(gx + 5, gy - 6, gx + 12, gy - f); g.stroke();
+    }
+    fadeLoop(g, T, w, h, L);
+  },
+};
+
+const DECISION = {
+  title: "N8 storm salvage: look and sound",
+  intro: "Pick how N8 looks and sounds. Working name Gone Diving. Look first, then sound and feel, then the name and what comes after the first harbor. One pick per question. Your picks go into the brief and the 0.1 build briefs.",
+  note: "Pictures marked Sketch are painted with Gemini in the clean toy render style or drawn in code. The chosen ones get made properly for the game. The start screens are moving sketches drawn in code. Each sound effect reel plays one job: a menu click, the bell going down, a bag clipped on, the fill, one vent tap, the load rising, the splash and the job done chime. They are stand-ins made in code. All six music tracks are Kevin MacLeod (incompetech.com, CC BY 4.0) from the Patch.gg library, none used by another game. Each plays its first 75 seconds. Marked (now): what the brief says today. The dog's name, one diver or three looks and how many jobs a day stay as chat questions. After you paste your picks I write them into the N8 plan, brief and backlog.",
+  label: "N8 look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10). Each card shows it big, at home screen size and tiny.",
+      options: [
+        { title: "Yellow bag lifting", rec: true, media: {img: I('icon_a')}, meta: ["A yellow lift bag floats a small boat up", "The game's one move in one shape. Boldest when tiny. Sketch"] },
+        { title: "The diving bell", media: {img: I('icon_b')}, meta: ["A brass bell glows in green water", "Warm and calm. Reads as a lamp when tiny. Sketch"] },
+        { title: "The splash", media: {img: I('icon_c')}, meta: ["A red boat beside a bag that just broke the surface", "Says the payoff. The boat turns to a dot when tiny. Sketch"] } ] },
+    { id: "hero", name: "The diver", sub: "The person you play (G8.6). Must stand out against green water and dark rock.",
+      options: [
+        { title: "Yellow drysuit", rec: true, media: {img: I('hero_a')}, meta: ["A charcoal and yellow drysuit with a full face mask", "Matches the lift bags. Easy to spot in murky water. Sketch"] },
+        { title: "Brass helmet", media: {img: I('hero_b')}, meta: ["An old brass helmet and a canvas suit", "Charming and warm. Old fashioned next to modern bags. Sketch"] },
+        { title: "Red knit cap", media: {img: I('hero_c')}, meta: ["A black wetsuit, a small tank and a red knit cap", "The most like a real local diver. Harder to spot in the dark. Sketch"] } ] },
+    { id: "region", name: "The place", sub: "Where the harbor is. It sets the rock, the water, the animals and the light. Each card shows the first area there.",
+      options: [
+        { title: "Cold northern harbor (now)", rec: true, media: {img: I('region_a')}, meta: ["Dark basalt, kelp, slate green water and gray skies", "From the brief. Lumpfish, cod, seals and wolffish live here. Storms fit. Sketch"] },
+        { title: "Warm limestone coast", media: {img: I('region_b')}, meta: ["Pale rock, white houses and clear blue water", "Brighter and sunnier. The animal list changes. Sketch"] },
+        { title: "Warm sandy marina", media: {img: I('region_c')}, meta: ["Sand, palm trees and a wooden pier", "The most like a holiday. Storms feel rarer here. Sketch"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one big slow move (G5.21).",
+      options: [
+        { title: "The rising bag (now)", rec: true, media: {draw: 'rise'}, meta: ["From the brief: you look down over the boat's side as a yellow bag rises with a small boat and breaks the surface", "Ambient: kelp sways, bubbles rise, a foam ring spreads. Sketch"] },
+        { title: "Lowering the bell", media: {draw: 'bell'}, meta: ["Side view: the boat lowers the bell and its lamp finds a sunk boat", "Shows the bell, your home base under water. Sketch"] },
+        { title: "The storm passes", media: {draw: 'storm'}, meta: ["The clouds roll off, the sea goes flat and a crate bobs by a sunk mast", "Says the story. No diving on the start screen. Sketch"] } ] },
+    { id: "colors", name: "Menu and page colors", sub: "Menu buttons, the talk box and the colors of the game page (G1.13). The top button shows the focus color.",
+      options: [
+        { title: "Slate green and bag yellow", rec: true, media: {img: I('colors_a')}, meta: ["Dark slate panels, yellow focus, pale text", "Matches the water and the bags. Sketch"] },
+        { title: "Storm gray and boat red", media: {img: I('colors_b')}, meta: ["Light gray panels, red focus, dark text", "The lightest. Like a foggy morning. Sketch"] },
+        { title: "Night navy and brass", media: {img: I('colors_c')}, meta: ["Navy panels, brass focus, cream text", "The warmest. Like the bell's lamp at night. Sketch"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Patua One", rec: true, media: {font: "Patua One"}, meta: ["A friendly slab serif", "Like a boat's name painted on the hull"] },
+        { title: "Saira Stencil One", media: {font: "Saira Stencil One"}, meta: ["Stencil letters", "Like the words sprayed on a cargo crate"] },
+        { title: "Lilita One", media: {font: "Lilita One"}, meta: ["Round and bold", "The most toy-like of the three"] } ] },
+    { id: "art", name: "Art direction", sub: "How every picture in the game is made (G8.6). Each card shows the same harbor in that look.",
+      options: [
+        { title: "Clean toy render (now)", rec: true, media: {img: I('art_a')}, meta: ["Smooth rounded 3D, like painted toys in a glass tank", "From the brief. The studio's art pipeline (G8.8). Sketch"] },
+        { title: "Painted storybook", media: {img: I('art_b')}, meta: ["Soft painted 2D with gentle gradients", "Warmer and flatter. Sketch"] },
+        { title: "Low poly", media: {img: I('art_c')}, meta: ["Flat shaded facets and simple shapes", "The cleanest. Can feel cold in gray water. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Sketches until real screenshots exist.",
+      options: [
+        { title: "Mid-lift", rec: true, media: {img: I('shelf_1')}, meta: ["Two yellow bags float a small boat up off the bottom", "Shows how you play. Sketch"] },
+        { title: "The bell in the murk", media: {img: I('shelf_2')}, meta: ["The lit bell, the diver and a sunk boat on the bottom", "The calmest picture. Sketch"] },
+        { title: "The splash", media: {img: I('shelf_3')}, meta: ["A boat breaks the surface in a ring of foam by the harbor", "The payoff and the most color. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). Calm and a little gray, like the morning after a storm.",
+      options: [
+        { title: "Autumn Day", rec: true, media: {audio: A('autumn_day')}, meta: ["Piano, guitar and soft strings. Calm", "Warm, like a hot drink after a cold dive"] },
+        { title: "With the Sea", media: {audio: A('with_the_sea')}, meta: ["Slow and thoughtful", "The darkest. Fits the gray water"] },
+        { title: "Stoic Morning", media: {audio: A('stoic_morning')}, meta: ["Bright and steady, never bubbly", "The most hopeful. Clear sky after the storm"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays quietly under the bubbles and the winch while you dive. Must differ from the start screen music.",
+      options: [
+        { title: "Floating Cities", rec: true, media: {audio: A('floating_cities')}, meta: ["Slow, calm and a little mysterious", "Feels like being under water"] },
+        { title: "Almost Bliss", media: {audio: A('almost_bliss')}, meta: ["Bright and calming", "The sunniest. Lifts the mood on gray days"] },
+        { title: "Clear Waters", media: {audio: A('clear_waters')}, meta: ["A simple, light solo", "Lots of space for the sound effects"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of a job (G5.28). Each reel plays the same job in that style.",
+      options: [
+        { title: "Brass and bubbles", rec: true, media: {audio: A('sfx_brass')}, meta: ["A winch ratchet, a bell clank, a bubbly fill and a brass chime", "Matches the bell. Stand-in"] },
+        { title: "Soft and toy-like", media: {audio: A('sfx_toy')}, meta: ["Round boops, slide whistles and a little tune", "The most playful. Stand-in"] },
+        { title: "Real harbor", media: {audio: A('sfx_harbor')}, meta: ["Rope creaks, an engine putt and heavy bubbles", "The most real and the darkest. Stand-in"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "No foes and the bell never runs out of air. Your tank refills at the bell. This sets what a bad lift costs.",
+      options: [
+        { title: "Splash, fewer stars (now)", rec: true, meta: ["Rise too fast and the load splashes down. The job still counts, with fewer stars", "From the brief. A little care, nothing lost"] },
+        { title: "Always gentle", meta: ["Bags let air out on their own near the top. Stars only count how level the load stays", "Calmer. Less to learn"] },
+        { title: "No stars", meta: ["Every lift that reaches the top is fine. No stars at all", "The calmest. Nothing to get better at"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. Xbox and keyboard stay standard (G5.8): stick or keys to swim, buttons for the bag and vent.",
+      options: [
+        { title: "Drag to swim, buttons (now)", rec: true, media: {img: I('controls_a')}, meta: ["Drag on the left to swim. Hold Bag to fill, tap Vent to let air out. Camera and Bell buttons", "From the brief. Each action has its own button. Sketch"] },
+        { title: "Tap to swim, one button", media: {img: I('controls_b')}, meta: ["Tap where to swim. One Act button clips, fills or vents by what is near", "Simpler. Less control over the fill. Sketch"] },
+        { title: "Hold to swim, one thumb", media: {img: I('controls_c')}, meta: ["Hold anywhere and the diver swims toward your thumb. One Act button does the rest", "One hand play. Slower to fine tune. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "Every storm leaves something to bring back up.", rec: true, meta: ["Says the story and the job"] },
+        { title: "Lower the bell. Float it all back up.", meta: ["Says how you play"] },
+        { title: "Last night's storm sank half the harbor.", meta: ["The first line of the pitch. A hook"] } ] },
+    { id: "name", name: "Game name", sub: "All three were clear on a web check on 2026-12-16. A full check runs before the first public release (G4.8). The title font cards show the name you see now.",
+      options: [
+        { title: "Gone Diving", rec: true, meta: ["Like the sign on a shop door. You are off at work under water", "Short and friendly"] },
+        { title: "The Safety Stop", meta: ["The pause every diver makes on the way up", "Fits the slow rise. Less clear to people who don't dive"] },
+        { title: "Closed for Diving", meta: ["A shop sign again, a little longer", "Warm and a little funny"] } ] },
+    { id: "next", name: "After the first harbor", sub: "The next area once you say the first area feels right (G4.13). It reuses the first area's code and art rules.",
+      options: [
+        { title: "The outer sound", rec: true, meta: ["Deeper water past the harbor mouth, with tides that pull your bags. One big wreck over several dives", "New depth and a long job. Same bell and bags"] },
+        { title: "The ferry pier", meta: ["Under the ferry ramp. A car off the deck and the biggest loads", "Busy with boats. Heavy lifts"] },
+        { title: "The salmon pens", meta: ["Under the fish farm. Torn nets to clear and fish to free", "The kindest jobs. More cutting than lifting"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
