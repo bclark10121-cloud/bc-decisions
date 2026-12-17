@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N3 Make Room: look and sound</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&family=Coustard:wght@900&family=Alfa+Slab+One&family=Gluten:wght@800&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#1a1412;--card:#2a1f1a;--ink:#f1ece2;--mute:#bba99a;--acc:#f5b841}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#3a2a20;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#3a2a20;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#241405}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #3a2a20;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#120d0bee;border-top:1px solid #3a2a20;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#241405}.spd.on{background:#5a4030;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:34px 10px;text-align:center;background:linear-gradient(#1d2540,#c9805a 46%,#5e8a3a 47%,#3b2a20 58%,#9c5a3c);color:#f1ece2;font-size:42px;line-height:1.1;text-shadow:0 2px 0 #2a1f1a}
+.fontbox small{display:block;font:600 12px Inter,sans-serif;color:#f1ece2;text-shadow:none;margin-top:10px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const NAME = "Make Room";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const P = {grass:'#5e8a3a', grassHi:'#7aa64c', topsoil:'#3b2a20', clay:'#9c5a3c', chalk:'#ddd8cc', flint:'#2f3236', gravel:'#8b8e8f',
+  stone:'#4a4f57', dug:'#24160f', lamp:'#f5b841', chim:'#eeeae2', cap:'#7d4430', wood:'#8a6a3e'};
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const backOut = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
+function fadeLoop(g, T, w, h, L) {
+  const a = T < 0.5 ? 1 - T / 0.5 : T > L - 0.5 ? (T - (L - 0.5)) / 0.5 : 0;
+  if (a > 0) { g.fillStyle = `rgba(10,7,6,${a})`; g.fillRect(0, 0, w, h); }
+}
+function duskSky(g, w, h, t, low) {
+  const s = g.createLinearGradient(0, 0, 0, low); s.addColorStop(0, '#1d2540'); s.addColorStop(1, '#c9805a');
+  g.fillStyle = s; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { const a = 0.35 + 0.35 * Math.sin(t * 2 + i * 1.7); g.fillStyle = `rgba(255,248,225,${a})`; g.fillRect(rnd(i) * w, rnd(i + 50) * low * 0.55, 1.5, 1.5); }
+}
+function chimney(g, x, base, hgt) {
+  if (hgt <= 0) return;
+  g.fillStyle = P.chim; g.fillRect(x - 4, base - hgt, 8, hgt + 2);
+  g.fillStyle = P.cap; g.fillRect(x - 6, base - hgt - 3, 12, 4);
+}
+function smoke(g, x, y, t, seed, n, start) {
+  for (let k = 0; k < n; k++) {
+    let p;
+    if (start === undefined) p = (t * 0.22 + rnd(seed * 7 + k)) % 1;
+    else { p = (t - start) * 0.3 - k * 0.25; if (p <= 0 || p >= 1) continue; }
+    const r = 1.5 + p * 4.5, a = 0.38 * (1 - p);
+    g.fillStyle = `rgba(232,228,222,${a})`; g.beginPath(); g.arc(x + p * 16 + Math.sin(p * 6 + k) * 2, y - p * 34, r, 0, 7); g.fill();
+  }
+}
+function room(g, x, y, rw, rh, lit, who) {
+  g.fillStyle = P.dug; g.fillRect(x, y, rw, rh);
+  if (lit <= 0) return;
+  const gr = g.createRadialGradient(x + rw * 0.4, y + rh * 0.4, 1, x + rw * 0.5, y + rh * 0.5, rw * 0.7);
+  gr.addColorStop(0, `rgba(255,226,160,${lit})`); gr.addColorStop(1, `rgba(245,184,65,${0.75 * lit})`);
+  g.fillStyle = gr; g.fillRect(x, y, rw, rh);
+  if (who !== false) { g.fillStyle = `rgba(58,36,20,${lit})`; const fx = x + rw * 0.62; g.fillRect(fx - 1.5, y + rh - 8, 3, 7); g.beginPath(); g.arc(fx, y + rh - 10, 2, 0, 7); g.fill(); }
+}
+function digger(g, x, y, s) {
+  g.fillStyle = '#3c6fb3'; g.fillRect(x - 2.5 * s, y - 8 * s, 5 * s, 6 * s);
+  g.fillStyle = '#4a4f57'; g.fillRect(x - 2.5 * s, y - 2 * s, 5 * s, 2 * s);
+  g.fillStyle = '#e8c9a8'; g.beginPath(); g.arc(x, y - 10 * s, 2.2 * s, 0, 7); g.fill();
+  g.fillStyle = '#8b8e8f'; g.fillRect(x - 2.4 * s, y - 12.6 * s, 4.8 * s, 1.8 * s);
+  g.fillStyle = P.lamp; g.beginPath(); g.arc(x + 1.5 * s, y - 6 * s, 1.3 * s, 0, 7); g.fill();
+}
+
+const SCENES = {
+  // A: the brief's scene. The hill at dusk in cross section. A new room lights and its chimney pushes up through the grass.
+  chimney(g, t, w, h) {
+    const L = 10, T = t % L;
+    duskSky(g, w, h, t, h * 0.42);
+    const top = x => 96 - 46 * Math.sin(Math.PI * clamp(x / w, 0, 1));
+    const curve = dy => { g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, top(x) + dy); g.lineTo(w, h); g.closePath(); };
+    g.fillStyle = P.grass; curve(-4); g.fill();
+    g.fillStyle = P.topsoil; curve(4); g.fill();
+    g.fillStyle = P.clay; curve(16); g.fill();
+    g.fillStyle = P.chalk; g.fillRect(0, 165, w, h - 165);
+    g.fillStyle = P.flint; for (let i = 0; i < 30; i++) { g.beginPath(); g.ellipse(rnd(i + 5) * w, 169 + rnd(i + 9) * 28, 3 + rnd(i) * 2, 2, 0, 0, 7); g.fill(); }
+    g.fillStyle = P.gravel; g.fillRect(0, 200, w, 16);
+    g.fillStyle = '#6f7273'; for (let i = 0; i < 60; i++) g.fillRect(rnd(i + 70) * w, 201 + rnd(i + 90) * 14, 2, 2);
+    g.fillStyle = P.stone; g.fillRect(0, 216, w, h - 216);
+    g.strokeStyle = P.grassHi; g.lineWidth = 1.5;
+    for (let x = 4; x < w; x += 9) { const y = top(x) - 4, s = Math.sin(t * 1.5 + x) * 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y - 4); g.stroke(); }
+    // the shaft and the lift
+    const sx = 234; g.fillStyle = P.dug; g.fillRect(sx, top(240) + 2, 12, 236 - top(240));
+    const ly = 70 + (Math.sin(t * 0.45) * 0.5 + 0.5) * 150;
+    g.strokeStyle = '#c9b27a'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + 2, top(240)); g.lineTo(sx + 2, ly); g.moveTo(sx + 10, top(240)); g.lineTo(sx + 10, ly); g.stroke();
+    g.fillStyle = P.wood; g.fillRect(sx, ly, 12, 3);
+    // rooms that are already home to someone
+    [[198, 92, 34, 16], [196, 124, 36, 16], [200, 172, 32, 16], [248, 96, 34, 16], [248, 128, 40, 16], [248, 176, 30, 16]].forEach(r => room(g, ...r, 1));
+    // the new room: dug, its outline glows, the family walks in, it lights
+    const nx = 92, ny = 122, nw = 34, nh = 16;
+    g.fillStyle = P.dug; g.fillRect(nx + nw, ny + 7, 70, 9);
+    const lit = ease((T - 1.6) / 0.8); room(g, nx, ny, nw, nh, lit, true);
+    const ol = clamp((T - 0.7) / 0.3, 0, 1) * (1 - clamp((T - 1.9) / 0.6, 0, 1));
+    if (ol > 0) { g.strokeStyle = `rgba(245,184,65,${ol})`; g.lineWidth = 2; g.strokeRect(nx - 1, ny - 1, nw + 2, nh + 2); }
+    if (T < 1.8) { const k = ease((T - 0.3) / 1.4), fx = 194 - k * 80; g.fillStyle = '#3a2414'; g.fillRect(fx - 1.5, ny + nh - 8, 3, 7); g.beginPath(); g.arc(fx, ny + nh - 10, 2, 0, 7); g.fill(); }
+    // chimneys and smoke
+    const old = [28, 206, 222, 262, 284, 330, 378, 420];
+    old.forEach((x, i) => { const b = top(x) - 2; chimney(g, x, b, 11 + (i % 3) * 2); smoke(g, x + 1, b - 14, t, i, 4); });
+    const cx = 109, cb = top(cx) - 2, k = clamp((T - 2.6) / 0.9, 0, 1);
+    chimney(g, cx, cb, 13 * backOut(k));
+    if (k > 0 && k < 1) for (let i = 0; i < 8; i++) { const a = rnd(i + 30) * Math.PI, d = 4 + k * 16; g.fillStyle = `rgba(59,42,32,${1 - k})`; g.fillRect(cx + Math.cos(a) * d * (i % 2 ? 1 : -1), cb - Math.sin(a) * d, 2.5, 2.5); }
+    smoke(g, cx + 1, cb - 16, T, 0, 4, 3.8);
+    // the digger's lamp far down in the chalk
+    const dx = 240, dy = 232 + Math.sin(t * 0.8) * 2;
+    const lg = g.createRadialGradient(dx, dy, 1, dx, dy, 22); lg.addColorStop(0, 'rgba(255,226,160,.8)'); lg.addColorStop(1, 'rgba(255,226,160,0)');
+    g.fillStyle = lg; g.beginPath(); g.arc(dx, dy, 22, 0, 7); g.fill(); digger(g, dx, dy + 4, 1);
+    fadeLoop(g, T, w, h, L);
+  },
+  // B: the camera rides the lift down past lit rooms into the dark, where ore glints in the lamp.
+  lamp(g, t, w, h) {
+    const L = 10, T = t % L, off = ease(T / 8.6) * 560, Y = v => v - off;
+    const sky = g.createLinearGradient(0, Y(0), 0, Y(90)); sky.addColorStop(0, '#1d2540'); sky.addColorStop(1, '#c9805a');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    [[90, 110, P.topsoil], [110, 380, P.clay], [380, 600, P.chalk], [600, 660, P.gravel], [660, 1000, P.stone]].forEach(([a, b, c]) => { g.fillStyle = c; g.fillRect(0, Y(a), w, b - a); });
+    g.fillStyle = P.grass; g.fillRect(0, Y(84), w, 8);
+    g.fillStyle = P.flint; for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(rnd(i + 3) * w, Y(390 + rnd(i + 8) * 200), 3, 2, 0, 0, 7); g.fill(); }
+    [60, 150, 330, 410].forEach((x, i) => { chimney(g, x, Y(86), 12); smoke(g, x + 1, Y(86) - 15, t, i, 4); });
+    const sx = 228; g.fillStyle = P.dug; g.fillRect(sx, Y(84), 24, 1000);
+    const dark = clamp((off - 40) / 420, 0, 0.7); g.fillStyle = `rgba(8,6,5,${dark})`; g.fillRect(0, 0, w, h);
+    [[130, 'l'], [175, 'r'], [235, 'l'], [290, 'r'], [345, 'l'], [430, 'r'], [500, 'l']].forEach(([y, s], i) => room(g, s === 'l' ? sx - 44 : sx + 26, Y(y), 42, 18, 1));
+    const ly = h * 0.46;
+    g.strokeStyle = '#c9b27a'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + 4, 0); g.lineTo(sx + 4, ly + 10); g.moveTo(sx + 20, 0); g.lineTo(sx + 20, ly + 10); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const lg = g.createRadialGradient(240, ly, 2, 240, ly, 80); lg.addColorStop(0, 'rgba(255,214,140,.55)'); lg.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = lg; g.beginPath(); g.arc(240, ly, 80, 0, 7); g.fill(); g.restore();
+    for (let i = 0; i < 40; i++) {
+      const ox = 150 + rnd(i + 200) * 180, oy = 560 + rnd(i + 230) * 420, sy = Y(oy), d = Math.hypot(ox - 240, sy - ly);
+      if (d > 110) continue;
+      const a = Math.min(1, 1.4 * (1 - d / 110)) * (0.7 + 0.3 * Math.sin(t * 5 + i)), col = i % 3 ? '232,140,70' : '120,210,200';
+      g.fillStyle = `rgba(${col},${a})`; g.beginPath(); g.arc(ox, sy, 2.5 + (i % 2), 0, 7); g.fill();
+    }
+    g.fillStyle = P.wood; g.fillRect(sx + 1, ly + 10, 22, 3); digger(g, 240, ly + 10, 1.3);
+    fadeLoop(g, T, w, h, L);
+  },
+  // C: carts with lanterns arrive on the ridge at dusk. A door on the hill opens.
+  ridge(g, t, w, h) {
+    const L = 10, T = t % L;
+    duskSky(g, w, h, t, h * 0.75);
+    g.fillStyle = 'rgba(255,214,150,.9)'; g.beginPath(); g.arc(70, h * 0.74, 16, 0, 7); g.fill();
+    g.fillStyle = '#3d4a3a'; g.beginPath(); g.moveTo(0, h * 0.72);
+    for (let x = 0; x <= w; x += 20) g.lineTo(x, h * 0.72 - 10 - Math.sin(x * 0.02) * 8 - rnd(x) * 6); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    const top = x => x < 330 ? 205 - 125 * Math.sin(Math.PI * clamp(x / 330, 0, 1)) : 205;
+    g.fillStyle = P.grass; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, top(x)); g.lineTo(w, h); g.fill();
+    g.fillStyle = '#4f7a30'; g.fillRect(0, 205, w, h - 205);
+    g.fillStyle = '#a98a5a'; g.fillRect(300, 206, w - 300, 5);
+    [40, 78, 110, 150, 190, 226, 262, 290].forEach((x, i) => { const b = top(x) + 1; chimney(g, x, b, 10 + (i % 2) * 3); smoke(g, x + 1, b - 13, t, i, 4); });
+    const dx = 250, dy = top(250) + 30, open = ease((T - 6.4) / 1.2);
+    g.fillStyle = '#5a3a24'; g.fillRect(dx, dy, 14, 18);
+    if (open > 0) {
+      g.fillStyle = `rgba(255,214,140,${open})`; g.fillRect(dx, dy, 14 * open, 18);
+      g.fillStyle = `rgba(255,214,140,${0.35 * open})`; g.beginPath(); g.moveTo(dx, dy + 18); g.lineTo(dx + 14, dy + 18); g.lineTo(dx + 40, dy + 26); g.lineTo(dx - 10, dy + 26); g.fill();
+    }
+    [[0.4, 360], [1.6, 420]].forEach(([d0, stop], ci) => {
+      const k = ease((T - d0) / 4.2), x = w + 50 - (w + 50 - stop) * k, y = 203, rot = (w + 50 - x) / 9;
+      g.fillStyle = P.wood; g.fillRect(x - 18, y - 16, 36, 12); g.fillStyle = '#d8cdb6'; g.beginPath(); g.ellipse(x, y - 18, 16, 8, 0, Math.PI, 0); g.fill();
+      [-11, 11].forEach(o => { g.strokeStyle = '#3a2a20'; g.lineWidth = 2; g.beginPath(); g.arc(x + o, y - 3, 5, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x + o, y - 3); g.lineTo(x + o + Math.cos(rot) * 5, y - 3 + Math.sin(rot) * 5); g.stroke(); });
+      const sw = Math.sin(t * 2.4 + ci) * 0.25, px = x - 20, py = y - 30;
+      g.strokeStyle = '#3a2a20'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, y - 6); g.lineTo(px, py); g.lineTo(px + Math.sin(sw) * 8, py + Math.cos(sw) * 8); g.stroke();
+      const lx = px + Math.sin(sw) * 9, lyy = py + Math.cos(sw) * 9, lg = g.createRadialGradient(lx, lyy, 1, lx, lyy, 16);
+      lg.addColorStop(0, 'rgba(255,226,160,.95)'); lg.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = lg; g.beginPath(); g.arc(lx, lyy, 16, 0, 7); g.fill();
+      for (let f = 0; f < 2; f++) { const fx = x + 24 + f * 7, bob = k < 1 ? Math.abs(Math.sin(t * 8 + f)) * 1.5 : 0; g.fillStyle = f ? '#6a4a8a' : '#2f5d7a'; g.fillRect(fx - 2, y - 12 - bob, 4, 9 - f * 2); g.fillStyle = '#e8c9a8'; g.beginPath(); g.arc(fx, y - 15 - bob + f * 2, 2.2, 0, 7); g.fill(); }
+    });
+    for (let i = 0; i < 10; i++) { const a = Math.max(0, Math.sin(t * 1.7 + i * 2.1)); g.fillStyle = `rgba(255,236,140,${a})`; g.beginPath(); g.arc(rnd(i + 400) * w, 220 + rnd(i + 420) * 40, 1.6, 0, 7); g.fill(); }
+    fadeLoop(g, T, w, h, L);
+  },
+};
+
+const DECISION = {
+  title: "N3 Make Room: look and sound",
+  intro: "Pick how N3 looks and sounds. You picked the core: the rooms you dig become homes and each family brings its trade down with it. Look first, then sound and feel, then the name and what comes after the first hill. One pick per question. Your picks go into the brief and the 0.1 build briefs.",
+  note: "Pictures marked Sketch are painted with Gemini in each look or drawn in code. The chosen ones get made properly for the game. The start screens are moving sketches drawn in code. Each sound effect reel plays one trip: a menu click, three pick hits, a lump into the sack, a jump, a wall jump, the room fits chime, the door, the chimney puff and selling. They are stand-ins made in code. Five of the six music tracks are Kevin MacLeod (incompetech.com, CC BY 4.0). Apple cider is Zane Little Music (CC0). All six come from the Patch.gg library and no other game uses them. Each plays its first 75 seconds. Marked (now): what the plan says today. The digger section asks how many diggers. The place section was left open in the plan. After you paste your picks I write them into the N3 plan, brief and backlog.",
+  label: "N3 look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10).",
+      options: [
+        { title: "The chimney", rec: true, media: {img: I('icon_a')}, meta: ["A lit room under the grass and its chimney puffing smoke", "The whole game in one picture: a home you dug and the sign someone lives there. Sketch"] },
+        { title: "Pick in the ground", media: {img: I('icon_b')}, meta: ["A pick stuck in a block of grass, clay and chalk, a lamp on the handle", "Says digging. Any dig game could use it. Sketch"] },
+        { title: "The lit door", media: {img: I('icon_c')}, meta: ["A small wooden door in red clay with lamplight inside", "Warm and quiet. Hard to read as a dig game when tiny. Sketch"] } ] },
+    { id: "hero", name: "The digger", sub: "The person you play (G8.6). Must stand out against red clay and white chalk.",
+      options: [
+        { title: "Blue work jacket", rec: true, media: {img: I('hero_a')}, meta: ["A blue canvas jacket, a knit cap and a brass lamp on a chest strap", "Blue is the one color the ground never has, so the digger reads in clay and chalk. Sketch"] },
+        { title: "Green sweater and apron", media: {img: I('hero_b')}, meta: ["A moss green sweater, a tool apron and a lamp on the belt", "The most homey. Green melts into the grass up top. Sketch"] },
+        { title: "Striped shirt and red scarf", media: {img: I('hero_c')}, meta: ["A navy striped shirt, a red scarf and a lamp on a pole", "The most character. The red scarf melts into the clay. Sketch"] } ] },
+    { id: "looks", name: "One digger or a choice", sub: "Who you play in each save. Hats, lamp colors and pick handles come from the player level either way (G4.20).",
+      options: [
+        { title: "One digger", rec: true, meta: ["The same digger in every save", "The art and the story stay simple"] },
+        { title: "Pick from three", meta: ["The three diggers above. You pick one when you start a save", "Three times the digger art to make and keep in step"] },
+        { title: "One digger, three outfits", meta: ["The same digger with three outfits to switch in the Menu", "A middle path. Outfits change colors only"] } ] },
+    { id: "region", name: "The place", sub: "Where the hill stands. It sets the grounds you dig, the finds and the light. Each card shows the hill there.",
+      options: [
+        { title: "Chalk hill (now)", rec: true, media: {img: I('region_a')}, meta: ["Green downs and hedgerows. Red clay over white chalk with black flint", "From the plan. Chalk holds flint and fossil sea urchins, so finds come easy. Sketch"] },
+        { title: "Loess bluff", media: {img: I('region_b')}, meta: ["A yellow-brown earth bluff above a wide river", "Soft earth that people really carve homes into. Fewer layers to tell apart. Sketch"] },
+        { title: "Granite moor", media: {img: I('region_c')}, meta: ["Heather, peat and pale granite with pink crystals", "Wild and windy. Hard granite slows the dig. Sketch"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one big slow move (G5.21).",
+      options: [
+        { title: "A chimney rises (now)", rec: true, media: {draw: 'chimney'}, meta: ["The hill at dusk in cross section. A new room lights up and its chimney pushes up through the grass", "From the brief. Ambient: smoke, stars and the lift in the shaft. Sketch"] },
+        { title: "Down the shaft", media: {draw: 'lamp'}, meta: ["The camera rides the lift down past lit rooms into the dark, where ore glints in the lamp", "Shows the dig and the depth. Sketch"] },
+        { title: "Families on the ridge", media: {draw: 'ridge'}, meta: ["Carts with lanterns arrive on the ridge at dusk. A door on the hill opens", "Says the story. No digging on the start screen. Sketch"] } ] },
+    { id: "colors", name: "Menu and page colors", sub: "Menu buttons, the talk box and the colors of the game page (G1.13). The top button shows the focus color.",
+      options: [
+        { title: "Clay and lamp yellow", rec: true, media: {img: I('colors_a')}, meta: ["Dark clay panels, lamp yellow focus, chalk white text", "Yellow marks what you can use, the same as in play. Sketch"] },
+        { title: "Chalk and grass", media: {img: I('colors_b')}, meta: ["Chalk white panels, grass green focus, dark text", "The lightest. Like a sunny morning on the hill. Sketch"] },
+        { title: "Dusk blue and ember", media: {img: I('colors_c')}, meta: ["Dusk blue panels, ember orange focus, pale text", "The calmest. Matches the start screen sky. Sketch"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Coustard", rec: true, media: {font: "Coustard", weight: 900}, meta: ["A soft, heavy serif", "Like letters pressed into wet clay"] },
+        { title: "Alfa Slab One", media: {font: "Alfa Slab One", weight: 400}, meta: ["A big square slab", "Like a name stamped on a coal crate"] },
+        { title: "Gluten", media: {font: "Gluten", weight: 800}, meta: ["Round hand lettering", "The most playful. Like a sign painted by a door"] } ] },
+    { id: "art", name: "Art direction", sub: "How every picture in the game is made (G8.6). Each card shows the same hill in that look.",
+      options: [
+        { title: "Clean toy render (now)", rec: true, media: {img: I('art_a')}, meta: ["Smooth rounded 3D, like a toy diorama cut open", "The studio's usual look and art pipeline (G8.8). Sketch"] },
+        { title: "Clay model", media: {img: I('art_b')}, meta: ["Hand pressed plasticine with soft lumpy edges", "Fits a game about digging clay. Harder to keep the same across many pictures. Sketch"] },
+        { title: "Flat vector", media: {img: I('art_c')}, meta: ["Clean flat shapes with no outlines", "The clearest on a small phone. The least warm. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Sketches until real screenshots exist.",
+      options: [
+        { title: "The town on the shaft", rec: true, media: {img: I('shelf_1')}, meta: ["A dozen lit rooms off one lift shaft, chimneys smoking above", "Shows what you build. Sketch"] },
+        { title: "A room fits", media: {img: I('shelf_2')}, meta: ["The digger in a fresh room with its glowing outline as a family peeks in", "The main moment up close. Sketch"] },
+        { title: "A chimney pops up", media: {img: I('shelf_3')}, meta: ["A new chimney pushes up through the grass at dusk as a family moves in below", "The payoff. The dig itself is small. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). Warm, like lit rooms at dusk.",
+      options: [
+        { title: "Fireflies and Stardust", rec: true, media: {audio: A('fireflies_and_stardust')}, meta: ["A small band of strings and plucked instruments. Bright and calm", "Rural and warm. Fits dusk on the hill"] },
+        { title: "Village Dawn", media: {audio: A('village_dawn')}, meta: ["A light piece in an odd, rolling meter", "The most curious. A little mystical"] },
+        { title: "Evening Fall (Harp)", media: {audio: A('evening_fall_harp')}, meta: ["Two harps, slow and quiet", "The darkest and calmest"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays quietly under the pick while you dig. Must differ from the start screen music.",
+      options: [
+        { title: "Pleasant Porridge", rec: true, media: {audio: A('pleasant_porridge')}, meta: ["Relaxed, with a light groove", "A steady beat to dig to"] },
+        { title: "Thatched Villagers", media: {audio: A('thatched_villagers')}, meta: ["Flutes, pipes and a drum. Bright and bouncy", "Sounds like a village. Busier under the sound effects"] },
+        { title: "Apple cider", media: {audio: A('apple_cider')}, meta: ["Soft chiptune, cozy and cute", "The most game-like. CC0, from OpenGameArt"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of a trip (G5.28). Each reel plays the same trip in that style.",
+      options: [
+        { title: "Clay and wood", rec: true, media: {audio: A('sfx_clay')}, meta: ["Dull pick thunks, a soft plop, a wooden knock and a marimba chime", "Matches the ground. Stand-in"] },
+        { title: "Soft and toy-like", media: {audio: A('sfx_toy')}, meta: ["Round boops, a slide whistle and a music box", "The most playful. Stand-in"] },
+        { title: "Real ground", media: {audio: A('sfx_real')}, meta: ["A ringing pick, gritty stone, a creaking door and coins", "The most real. Tiring over a long dig. Stand-in"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "No foes, no fall damage and the lamp never runs out. This sets what a pit you can't climb out of costs.",
+      options: [
+        { title: "Free rope (now)", rec: true, meta: ["Hold Rope and the ridge pulls you up with the full sack", "From the plan. Nothing lost"] },
+        { title: "Rope costs a few coins", meta: ["Rope pulls you up with the full sack for 5 coins", "A small reason to dig with care, like a hit in Brickhop"] },
+        { title: "No rope needed", meta: ["The digger cuts footholds alone. No pit can trap you", "The calmest. A careless dig never costs time"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. Xbox and keyboard stay standard (G5.8): stick or keys to move and dig, A to jump.",
+      options: [
+        { title: "Push to dig (now)", rec: true, media: {img: I('controls_a')}, meta: ["Push the pad into a wall and the digger digs it. One Jump button", "From the plan. Two thumbs, two things to learn. Sketch"] },
+        { title: "Dig button", media: {img: I('controls_b')}, meta: ["Aim with the pad and hold Dig", "No digging by mistake. One more button. Sketch"] },
+        { title: "Tap a tile", media: {img: I('controls_c')}, meta: ["Tap the tile next to the digger to dig it", "Exact. Your thumb covers the tile you dig. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "Dig a room the right size and someone moves in.", rec: true, meta: ["Says how you play"] },
+        { title: "The hill is full. Families are waiting on the ridge.", meta: ["The story. A hook"] },
+        { title: "A new chimney every time a family moves in.", meta: ["The payoff picture"] } ] },
+    { id: "name", name: "Game name", sub: "Both were clear on a web check on 2026-12-16. Undertown is taken. A full check runs before the first public release (G4.8). The title font cards show the name you see now.",
+      options: [
+        { title: "Make Room", rec: true, meta: ["The digger's job and the families' ask in two words", "Short. A common phrase, so harder to search for"] },
+        { title: "Chimney Hill", meta: ["What the town looks like from outside", "Easy to picture and to search for"] } ] },
+    { id: "next", name: "After the first hill", sub: "The next area once you say the first area feels right (G4.13). It reuses the first area's code and art rules.",
+      options: [
+        { title: "Below the water table", rec: true, meta: ["A pump keeper drains the flooded layer one room at a time", "Deeper under the same town. New ground, the same lift"] },
+        { title: "The next hill", meta: ["A second hill across the valley with its own grounds and families", "A fresh start. A second town to build"] },
+        { title: "The old diggers' tunnels", meta: ["A hand dug warren the first diggers left under the hill", "More hand made puzzle rooms. Less free digging"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.style.fontWeight=md.weight||400;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
