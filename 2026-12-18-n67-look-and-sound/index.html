@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N67: look and sound</title>
+<!-- Decision page (G0.16). New game look and sound page, sections from NEW_GAME_LOOK_AND_SOUND.md, APK icon first.
+     Everything the page needs ships in this folder: img/, audio/ and fonts/. It loads nothing from other sites. -->
+<style>
+@font-face{font-family:'Bungee';src:url(fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:'Rubik Dirt';src:url(fonts/rubikdirt.woff2) format('woff2')}
+@font-face{font-family:'Barrio';src:url(fonts/barrio.woff2) format('woff2')}
+:root{--bg:#0f1c2c;--card:#18293d;--ink:#f1efe8;--mute:#a9b8c8;--acc:#f2b632}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:700 28px Georgia,serif;margin:0 0 6px}h2{font:700 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#26405c;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px 'Segoe UI',sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#26405c;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1a1408}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #26405c;border-radius:10px;padding:10px;font:14px 'Segoe UI',sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0a1420ee;border-top:1px solid #26405c;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1a1408}.spd.on{background:#3a5878;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px 'Segoe UI',sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:30px 10px;text-align:center;background:linear-gradient(#123a6b,#3f6ea8 45%,#e9c27e 46%,#6f8f3c 60%,#4f6b2c);color:#f1efe8;font-size:38px;line-height:1.1;text-shadow:0 3px 0 #0f1c2c}
+.fontbox small{display:block;font:600 12px 'Segoe UI',sans-serif;color:#f1efe8;text-shadow:none;margin-top:10px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const NAME = "Many at Once";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function grad(g, y0, y1, stops) { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([p, c]) => s.addColorStop(p, c)); return s; }
+function peaks(g, w, base, col, cap) {
+  g.fillStyle = col; g.beginPath(); g.moveTo(0, base);
+  const pts = [[0, 0], [40, -18], [80, -8], [130, -34], [170, -14], [220, -26], [270, -10], [320, -40], [360, -16], [410, -24], [450, -6], [480, -12]];
+  pts.forEach(([x, y]) => g.lineTo(x * w / 480, base + y)); g.lineTo(w, base); g.closePath(); g.fill();
+  g.fillStyle = cap; [[130, -34], [320, -40], [220, -26]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x * w / 480 - 9, base + y + 9); g.lineTo(x * w / 480, base + y); g.lineTo(x * w / 480 + 9, base + y + 9); g.closePath(); g.fill(); });
+}
+function town(g, x0, y0, n, lit, t) {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 15 + rnd(i) * 6, y = y0 - rnd(i + 9) * 10, w = 12, h = 8 + rnd(i + 4) * 4;
+    g.fillStyle = '#c8a27a'; g.fillRect(x, y - h, w, h);
+    g.fillStyle = i % 3 ? '#9a6a48' : '#b8b8b0'; g.beginPath(); g.moveTo(x - 1, y - h); g.lineTo(x + w + 1, y - h - 3); g.lineTo(x + w + 1, y - h + 1); g.lineTo(x - 1, y - h + 3); g.closePath(); g.fill();
+    if (lit) { const on = lit(i); if (on > 0) { g.fillStyle = `rgba(255,214,130,${on})`; g.fillRect(x + 4, y - h + 4, 3, 3); } }
+  }
+}
+function reeds(g, w, h, t, y0, col) {
+  g.strokeStyle = col; g.lineWidth = 1.4;
+  for (let i = 0; i < 90; i++) { const x = rnd(i + 3) * w, hh = 14 + rnd(i + 7) * 22, s = Math.sin(t * 1.3 + x * 0.05) * 4; g.beginPath(); g.moveTo(x, y0 + rnd(i) * 10); g.quadraticCurveTo(x + s * 0.4, y0 - hh * 0.5, x + s, y0 - hh); g.stroke(); }
+}
+function fadeLoop(g, T, w, h, L) { const a = T < 0.4 ? 1 - T / 0.4 : T > L - 0.4 ? (T - (L - 0.4)) / 0.4 : 0; if (a > 0) { g.fillStyle = `rgba(6,10,16,${a})`; g.fillRect(0, 0, w, h); } }
+const SCENES = {
+  // A: dawn on the lake. Rings of ripples spread out from the drum every few seconds: the noise made visible.
+  rings(g, t, w, h) {
+    g.fillStyle = grad(g, 0, 150, [[0, '#14305c'], [0.6, '#5a7fb0'], [1, '#f1b47c']]); g.fillRect(0, 0, w, h);
+    peaks(g, w, 140, '#5b6f8f', '#eef3f8');
+    g.fillStyle = grad(g, 140, h, [[0, '#6f88a8'], [1, '#2c4560']]); g.fillRect(0, 140, w, h - 140);
+    g.fillStyle = 'rgba(255,214,150,.35)'; g.fillRect(150, 141, 180, 2);
+    town(g, 14, 150, 6, null, t);
+    const px = 310, py = 168;
+    for (let k = 0; k < 4; k++) {
+      const p = ((t / 3) + k / 4) % 1, rx = 6 + p * 340, a = 0.55 * (1 - p);
+      g.strokeStyle = `rgba(230,240,250,${a})`; g.lineWidth = 1.6 + (1 - p); g.beginPath(); g.ellipse(px, py + 2, rx, rx * 0.16, 0, 0, 7); g.stroke();
+    }
+    g.fillStyle = '#7a4a2c'; g.fillRect(px - 9, py - 12, 18, 12); g.fillStyle = '#a35a2e'; g.beginPath(); g.moveTo(px - 11, py - 12); g.lineTo(px + 1, py - 19); g.lineTo(px + 11, py - 12); g.closePath(); g.fill();
+    g.fillStyle = '#3c2a20'; g.fillRect(px + 9, py - 8, 8, 3);
+    g.fillStyle = '#2c4560'; g.fillRect(px - 12, py - 1, 24, 4);
+    for (let i = 0; i < 5; i++) { const bx = (rnd(i + 40) * w + t * (8 + i * 2)) % (w + 40) - 20, by = 40 + rnd(i + 50) * 50 + Math.sin(t + i) * 3; g.strokeStyle = 'rgba(20,30,50,.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx - 4, by - 2); g.lineTo(bx, by); g.lineTo(bx + 4, by - 2); g.stroke(); }
+    reeds(g, w, h, t, h - 2, '#d8bd6a'); reeds(g, w, h, t + 2, h + 6, '#b89a48');
+  },
+  // B: a big sky over the wet pasture. Cloud shadows sweep across the grass and the grazing herd.
+  clouds(g, t, w, h) {
+    g.fillStyle = grad(g, 0, 110, [[0, '#103a78'], [1, '#4f86c6']]); g.fillRect(0, 0, w, h);
+    peaks(g, w, 105, '#6b7f99', '#f4f7fb');
+    g.fillStyle = '#d7c287'; g.fillRect(0, 100, w, 12);
+    g.fillStyle = grad(g, 110, h, [[0, '#6f9a3e'], [1, '#3f6a24']]); g.fillRect(0, 110, w, h - 110);
+    for (let i = 0; i < 14; i++) { const x = rnd(i + 60) * w, y = 125 + rnd(i + 70) * 130; g.fillStyle = 'rgba(150,190,220,.85)'; g.beginPath(); g.ellipse(x, y, 10 + rnd(i) * 18, 3 + rnd(i + 1) * 4, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 40; i++) { const x = rnd(i + 90) * w, y = 120 + rnd(i + 99) * 140; g.fillStyle = '#4c7a2a'; g.beginPath(); g.ellipse(x, y, 5 + rnd(i) * 5, 3, 0, 0, 7); g.fill(); }
+    g.strokeStyle = '#8c8a82'; g.lineWidth = 3; [[90, 200, 30], [370, 230, 26]].forEach(([x, y, r]) => { g.beginPath(); g.ellipse(x, y, r, r * 0.4, 0, 0, 7); g.stroke(); });
+    for (let i = 0; i < 9; i++) {
+      const x = 180 + rnd(i + 20) * 160 + Math.sin(t * 0.2 + i) * 4, y = 165 + rnd(i + 30) * 60, bob = Math.sin(t * 2 + i) * 1;
+      g.fillStyle = i % 3 ? '#e8dcc4' : '#8a5a3a'; g.beginPath(); g.ellipse(x, y, 7, 4, 0, 0, 7); g.fill(); g.fillRect(x + 4, y - 9 + bob, 3, 8); g.fillRect(x + 4, y - 10 + bob, 5, 3);
+      g.fillStyle = '#3a2a1a'; g.fillRect(x - 5, y + 3, 1.5, 4); g.fillRect(x + 4, y + 3, 1.5, 4);
+    }
+    const L = 10;
+    for (let k = 0; k < 3; k++) {
+      const p = ((t / L) + k / 3) % 1, cx = -160 + p * (w + 320), sy = 30 + k * 18;
+      g.fillStyle = 'rgba(255,255,255,.92)'; [[0, 0, 34], [26, 4, 26], [-26, 5, 24], [10, -10, 22]].forEach(([dx, dy, r]) => { g.beginPath(); g.ellipse(cx + dx, sy + dy, r, r * 0.55, 0, 0, 7); g.fill(); });
+      g.fillStyle = 'rgba(10,30,20,.28)'; g.beginPath(); g.ellipse(cx - 30, 160 + k * 35, 110, 30, 0, 0, 7); g.fill();
+    }
+  },
+  // C: dusk on the lake road. The minibus drives along the shore as the town lights come on.
+  bus(g, t, w, h) {
+    const L = 11, T = t % L;
+    g.fillStyle = grad(g, 0, 140, [[0, '#1c1f4a'], [0.55, '#7a4f80'], [1, '#f09a5c']]); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 24; i++) { const a = 0.3 + 0.3 * Math.sin(t * 1.5 + i * 1.7); g.fillStyle = `rgba(255,250,235,${a})`; g.fillRect(rnd(i) * w, rnd(i + 50) * 60, 1.5, 1.5); }
+    peaks(g, w, 120, '#3d3557', '#c9c3dc');
+    g.fillStyle = '#5a4a5a'; g.beginPath(); g.moveTo(0, 150); g.quadraticCurveTo(140, 90, 300, 150); g.closePath(); g.fill();
+    town(g, 60, 140, 10, i => ease((T - 0.8 - i * 0.6) / 0.5), t);
+    g.strokeStyle = '#2a2230'; g.lineWidth = 2; g.beginPath(); g.moveTo(250, 128); g.lineTo(250, 100); g.stroke();
+    g.fillStyle = `rgba(255,60,50,${0.5 + 0.5 * Math.sin(t * 3)})`; g.beginPath(); g.arc(250, 99, 2, 0, 7); g.fill();
+    g.fillStyle = grad(g, 150, 210, [[0, '#8a6a8a'], [1, '#3a3050']]); g.fillRect(0, 150, w, 60);
+    g.fillStyle = 'rgba(255,190,120,.25)'; g.fillRect(0, 152, w, 2);
+    g.fillStyle = '#2b2630'; g.fillRect(0, 205, w, 22); g.fillStyle = '#d9c9a0'; for (let x = 0; x < w; x += 24) g.fillRect(x + (t * 0) % 24, 215, 10, 1.5);
+    g.fillStyle = '#3c3a2a'; g.fillRect(0, 227, w, h - 227);
+    reeds(g, w, h, t, h - 4, '#6b5a3a');
+    const bx = -70 + ease(T / (L - 0.6)) * (w + 140), by = 214;
+    g.fillStyle = 'rgba(255,230,160,.22)'; g.beginPath(); g.moveTo(bx + 30, by - 6); g.lineTo(bx + 110, by - 14); g.lineTo(bx + 110, by + 8); g.closePath(); g.fill();
+    g.fillStyle = '#f2f0ea'; g.beginPath(); g.roundRect(bx - 28, by - 22, 58, 20, 4); g.fill();
+    g.fillStyle = '#2d6db5'; g.fillRect(bx - 28, by - 9, 58, 3);
+    g.fillStyle = '#ffd98a'; for (let k = 0; k < 5; k++) g.fillRect(bx - 24 + k * 10, by - 19, 7, 7);
+    g.fillStyle = '#1a1a1a'; [bx - 16, bx + 18].forEach(x => { g.beginPath(); g.arc(x, by - 2, 4, 0, 7); g.fill(); });
+    g.fillStyle = '#fff3c8'; g.fillRect(bx + 28, by - 8, 3, 3);
+    fadeLoop(g, T, w, h, L);
+  }
+};
+const DECISION = {
+  title: "N67: look and sound",
+  intro: "Pick how N67 looks and sounds. You picked the core and the setting: a herder on a cold high plain cracks a sling to drive crowds of lake creatures into one bunch, then breaks the whole bunch with one stone. Look first, then sound and feel, then the name and the next area. One pick per question. Your picks go into the brief, and then the brief waits on your yes before 0.1.",
+  note: "Pictures are sketches made with Gemini (fast model). The ones you pick get painted properly in the game's art style. The start screens are moving sketches drawn in code. The sound effect reels play one fight: a menu click, two cracks, the bunch count ticking up, the throw, the big break, loot dropping, coins walking in and a rare item. They are stand-ins made in code. All six music tracks are Kevin MacLeod (incompetech.com, CC BY 4.0) from the Patch.gg library, and no other game uses them. Each plays its first 75 seconds. Marked (now): what the plan says today. The calm section shows your pick from the plan with two other ways to fall. After you paste your picks I write them into the N67 plan, brief and backlog.",
+  label: "N67 look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10). Each card shows it big, on a home screen and tiny.",
+      options: [
+        { title: "Sling and glove", rec: true, media: {img: I('icon_a')}, meta: ["A knit glove whirls a woven sling, rings of sound around the snap", "Says the verb. Reads at tiny size. Sketch"] },
+        { title: "The bunch", media: {img: I('icon_b')}, meta: ["A tight bunch of lake creatures in a rope ring, a stone dropping in", "Says the payoff. Busy when tiny. Sketch"] },
+        { title: "The drum", media: {img: I('icon_c')}, meta: ["The rusted pump house half sunk in the lake, ripples spreading", "The mystery. Does not say what you do. Sketch"] } ] },
+    { id: "hero", name: "The herder", sub: "The one herder you play (G8.6). Must stand out on green grass, tan mud and pale reeds from a high camera.",
+      options: [
+        { title: "Orange work jacket", rec: true, media: {img: I('hero_a')}, meta: ["A woman in a rust orange quilted jacket, a wide brimmed felt hat, tire rubber sandals and a knit glove", "Orange is the one color the pasture never has, so she reads in a crowd. Sketch"] },
+        { title: "Green rain cape", media: {img: I('hero_b')}, meta: ["An older man in a dark green rain cape, a flat cap and rubber boots", "The calmest look. Green melts into the grass. Sketch"] },
+        { title: "School tracksuit", media: {img: I('hero_c')}, meta: ["A teen in a blue and white tracksuit, a red cap and a small backpack", "Herding after school. Bright and modern. Blue melts into the lake. Sketch"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one big slow move (G5.21). No other game uses these.",
+      options: [
+        { title: "Rings on the lake", rec: true, media: {draw: 'rings'}, meta: ["Dawn on the lake. Rings of ripples spread out from the drum every few seconds", "The noise made visible, and the area's goal in view. Ambient: reeds, birds. Sketch"] },
+        { title: "Cloud shadows", media: {draw: 'clouds'}, meta: ["A big sky over the wet pasture. Cloud shadows sweep over the grazing herd", "The calmest. Shows the place, not the trouble. Sketch"] },
+        { title: "The minibus at dusk", media: {draw: 'bus'}, meta: ["The minibus drives the lake road as the town lights come on", "Warm and homely. Says out and back. Sketch"] } ] },
+    { id: "colors", name: "Menu and page colors", sub: "Menu buttons, the drop card, the talk box and the colors of the game page (G1.13). The focused button shows the focus color.",
+      options: [
+        { title: "Sky and sun", rec: true, media: {img: I('colors_a')}, meta: ["Deep sky blue panels, sun yellow focus, white text", "The high plain's two big colors. Strong contrast over busy grass. Sketch"] },
+        { title: "Adobe and rust", media: {img: I('colors_b')}, meta: ["Adobe tan panels, rust orange focus, dark text", "The warmest. The town's walls and roofs. Sketch"] },
+        { title: "Lake and reed", media: {img: I('colors_c')}, meta: ["Lake slate panels, reed gold focus, pale text", "The calmest. Close to the water. Sketch"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Bungee", rec: true, media: {font: "Bungee", weight: 400}, meta: ["Bold letters made for road and bus signs", "Reads at any size. Fits the minibus and tin roofs"] },
+        { title: "Rubik Dirt", media: {font: "Rubik Dirt", weight: 400}, meta: ["Heavy letters with a worn, gritty texture", "Like paint on an adobe wall. Busy when small"] },
+        { title: "Barrio", media: {font: "Barrio", weight: 400}, meta: ["Hand cut letters, each a little crooked", "The most playful. Loud, like the crack"] } ] },
+    { id: "art", name: "Art direction", sub: "How every picture in the game is made (G8.6). Each card shows the same moment in that look.",
+      options: [
+        { title: "Inked and flat", rec: true, media: {img: I('art_a')}, meta: ["Thick dark outlines, flat colors and one hard shadow", "Crowds of 60 small foes read best with outlines on a phone. No other game on the Shelf looks like it. Sketch"] },
+        { title: "Toy render in hard sun", media: {img: I('art_b')}, meta: ["The studio's rounded toy look, under hard high sun", "The safe pick: six games use toy render and the art pipeline is proven. Sketch"] },
+        { title: "Painted", media: {img: I('art_c')}, meta: ["Hand painted gouache with soft brush edges", "The richest. Hardest to keep sprites made from 3D models matching. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Sketches until real screenshots exist.",
+      options: [
+        { title: "The big break", rec: true, media: {img: I('shelf_1')}, meta: ["A stone lands in a bunch of twelve inside a stone pen, loot bursting out", "The main moment. Sketch"] },
+        { title: "The crack", media: {img: I('shelf_2')}, meta: ["The sling's sound shoves a pack back against the reeds", "Shows the herding. Less payoff. Sketch"] },
+        { title: "The drum", media: {img: I('shelf_3')}, meta: ["A crowd pours out of the old pump house's pipe on the drained shore", "The biggest crowd. A late area spoiled on the card. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). Wide, windy and slow. Plucked strings and a low drum, no pan flute.",
+      options: [
+        { title: "Truth in the Stones", rec: true, media: {audio: A('truth_in_the_stones')}, meta: ["Harp and a slow, steady drum", "Calm with a pulse under it, like the drum under the lake"] },
+        { title: "Almost Bliss", media: {audio: A('almost_bliss')}, meta: ["Guitars and light percussion. Bright and calm", "The warmest. The least mystery"] },
+        { title: "When The Wind Blows", media: {audio: A('when_the_wind_blows')}, meta: ["Slow wind melodies over guitar", "The most windy. A little sad"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays under the fights in the pasture. Must differ from the start screen music.",
+      options: [
+        { title: "Hot Pursuit", rec: true, media: {audio: A('hot_pursuit')}, meta: ["Guitar, strings and percussion. Driving and a little playful", "Pushes the fight along without getting dark"] },
+        { title: "Sauropod Spotting", media: {audio: A('sauropod_spotting')}, meta: ["Log drums, marimba and shakers. Driving", "All drums. Can tire over a long session"] },
+        { title: "Adventures in Adventureland", media: {audio: A('adventures_in_adventureland')}, meta: ["Harp, woodwinds and percussion. Bright action", "The most heroic. Busier under the sound effects"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of a fight (G5.28). Each reel plays the same fight in that style.",
+      options: [
+        { title: "Leather and stone", rec: true, media: {audio: A('sfx_leather')}, meta: ["A leather snap, a heavy thud, gritty pops, small clinks and a plucked string", "Matches the sling and the stone. Stand-in"] },
+        { title: "Toy pops", media: {audio: A('sfx_toy')}, meta: ["A rubber twang, a boing, bright blips and a music box", "The most playful. Stand-in"] },
+        { title: "Big and punchy", media: {audio: A('sfx_punchy')}, meta: ["A whip crack with an echo, a deep boom, crunch and a bell", "The most weight. Loud over a long session. Stand-in"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "Foes and a health bar. This sets what a fall costs.",
+      options: [
+        { title: "Wake at the stop (now)", rec: true, meta: ["Health at zero: you wake at the last minibus stop. Every coin and item stays. The zone's foes go back to sleep", "Your pick from the plan. Under a minute lost"] },
+        { title: "Get back up", meta: ["You get back up where you fell after a few seconds. Foes near you get shoved back", "The calmest. A fall costs nothing at all"] },
+        { title: "Wake at the stop, coins left behind", meta: ["You wake at the stop. The coins you carried wait in a bag where you fell", "A small reason to care. Walk back for the bag. Items always stay"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. Xbox and keyboard stay standard (G5.8): left stick to move, A to crack, X to throw, B to dodge, Y for the flask.",
+      options: [
+        { title: "Stick and two big buttons (now)", rec: true, media: {img: I('controls_a')}, meta: ["A floating stick on the left. Big Crack and Throw buttons on the right. The throw aims itself at the biggest bunch", "From the plan. Two thumbs, two main buttons. Sketch"] },
+        { title: "Tap to throw", media: {img: I('controls_b')}, meta: ["A stick and a Crack button. Tap a bunch on screen to throw there", "Exact aim. Your thumb leaves the buttons to tap. Sketch"] },
+        { title: "Auto crack", media: {img: I('controls_c')}, meta: ["A stick and one Throw button. Walk into a pack and the crack goes off by itself", "The simplest. Less control over noise. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "Crack the crowd together. Break them all with one stone.", rec: true, meta: ["Says how you play"] },
+        { title: "The bigger the bunch, the bigger the blow.", meta: ["The rule in one line"] },
+        { title: "Something under the lake is drumming. Herd what comes out.", meta: ["The story. A hook"] } ] },
+    { id: "name", name: "Game name", sub: "Both were clear on a web check on 2026-12-18. Loud Water was dropped: too close to a Dungeons and Dragons town. A full check runs before the first public release (G4.8). The title font cards show the name you see now.",
+      options: [
+        { title: "Many at Once", rec: true, meta: ["The whole game in three words: you hit many at once", "Plain and easy to say. Harder to search for"] },
+        { title: "Bofedal", meta: ["The real Spanish word for the high wetland the game takes place in", "One word, easy to search for. Many players will not know it"] } ] },
+    { id: "next", name: "After the lake pasture", sub: "The next area once you say the first area feels right (G4.13). It reuses the first area's code and art rules.",
+      options: [
+        { title: "Inside the drum", rec: true, meta: ["The decks of the old machine sunk in the lake, where the noise comes from", "Answers the first area's mystery. Tight rooms and new foes"] },
+        { title: "Up the valley", meta: ["The dry hills above the town: rocky passes, wind and an old quarry", "Open ground and longer pulls. A new place to herd"] },
+        { title: "Across the lake", meta: ["The far shore and its islands, reached by boat", "New water and new creatures. Boat stops in place of the minibus"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;e.onclick=()=>window.open(md.img,'_blank');c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.style.fontWeight=md.weight||400;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]=Object.assign(picks[q.id]||{},{q:q.name,o:o.title});draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
