@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pebble Rain: Koi Pool</title>
+<!-- Decision page (G0.16), made from templates/decision-page/. Loads nothing from other sites. -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Georgia,serif;margin:0 0 6px}h2{font:600 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px "Segoe UI",sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px "Segoe UI",sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}
+.wrap{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px "Segoe UI",sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+
+// ---- moving koi sketches, drawn in code ------------------------------------------------------
+const P = {sky1:'#5b4a7d', sky2:'#c98aa0', water1:'#2f6f73', water2:'#1d4a52', stone:'#f3e6cf', stoneEdge:'#c9b38f',
+  pink:'#f4a6c0', pinkDark:'#c96b8e', gold:'#f2c14b'};
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const WL = 252, DT = 1 / 60, G = 300;
+
+// The koi's lane. It swims back and forth at a steady speed, the same every time.
+const LANE = {x0: 110, x1: 370, y: 140, speed: 62};
+function koiAt(swim, T) {
+  const span = LANE.x1 - LANE.x0, s = ((T * LANE.speed + 2 * span - 19) % (2 * span) + 2 * span) % (2 * span);
+  const dir = s < span ? 1 : -1, x = s < span ? LANE.x0 + s : LANE.x1 - (s - span);
+  const k = {x, y: LANE.y, dir, a: 1, tilt: 0, under: false};
+  if (swim === 'wave') {
+    const ph = (x - LANE.x0) / span * Math.PI * 2;
+    k.y = LANE.y + 13 * Math.sin(ph);
+    k.tilt = Math.atan(13 * Math.cos(ph) * Math.PI * 2 / span) * dir;
+  }
+  if (swim === 'dive') {
+    const dip = 1 - ease(Math.min(x - LANE.x0, LANE.x1 - x) / 40);
+    k.y += 14 * dip; k.a = 1 - 0.72 * dip; k.under = dip > 0.45;
+  }
+  return k;
+}
+
+// One drop. mode: ride (rides, then slides off), flick (rides, then flicked back up), spring (a high bounce, no ride).
+function koiSim(mode, swim, vx0, t0) {
+  let x = 240, y = 30, vx = vx0, vy = 0, ride = -1, rdx = 0, landed = false, top = 99;
+  const pts = [];
+  for (let n = 0; n < 900; n++) {
+    const k = koiAt(swim, t0 + n * DT);
+    if (ride >= 0) {
+      ride += DT; x = k.x + rdx; y = k.y - 15;
+      if (ride >= 1.0 || k.under) { ride = -1; vx = k.dir * LANE.speed * (mode === 'flick' ? 0.6 : 1); vy = mode === 'flick' ? -240 : 0; }
+      pts.push([x, y, 1]); continue;
+    }
+    vy += G * DT; x += vx * DT; y += vy * DT;
+    if (!landed && !k.under && vy > 0 && Math.abs(x - k.x) < 18 && y >= k.y - 15 && y - vy * DT < k.y - 15) {
+      landed = true; y = k.y - 15;
+      if (mode === 'spring') { vy = -Math.min(Math.abs(vy) * 1.1, 235); vx += k.dir * LANE.speed * 0.5; pts.push([x, y, 2]); continue; }
+      ride = 0; rdx = x - k.x;
+    }
+    if (x < 18) { x = 18; vx = -vx * 0.6; } if (x > 462) { x = 462; vx = -vx * 0.6; }
+    top = Math.min(top, y);
+    pts.push([x, y, 0]);
+    if (y > WL) break;
+  }
+  return {pts, landed, top};
+}
+// Find the gentlest aim that lands on the koi's back, so every preview shows a real landing.
+function findDrop(mode, swim, t0) {
+  for (let i = 0; i <= 140; i += 2) for (const v of i ? [i, -i] : [0]) {
+    const d = koiSim(mode, swim, v, t0);
+    if (d.landed && d.top > 8 && d.pts[d.pts.length - 1][1] > WL) return Object.assign(d, {vx: v});
+  }
+  return Object.assign(koiSim(mode, swim, 0, t0), {vx: 0});
+}
+const crossAt = (pts, yy) => { let i = pts.length - 1; while (i > 0 && pts[i - 1][1] >= yy) i--; return i; };
+
+function pool(g, t, w, h) {
+  const s = g.createLinearGradient(0, 0, 0, 52);
+  s.addColorStop(0, P.sky1); s.addColorStop(1, P.sky2);
+  g.fillStyle = s; g.fillRect(0, 0, w, 52);
+  const wv = g.createLinearGradient(0, 52, 0, h);
+  wv.addColorStop(0, P.water1); wv.addColorStop(1, P.water2);
+  g.fillStyle = wv; g.fillRect(0, 52, w, h - 52);
+  g.fillStyle = 'rgba(255,230,210,.12)'; g.fillRect(0, 52, w, 3);
+  for (const side of [0, 1]) for (let i = 0; i < 6; i++) {                                // reeds that sway at the edges
+    const bx = side ? w - 8 - i * 10 : 8 + i * 10, sway = Math.sin(t * 0.8 + i * 1.3 + side) * 4;
+    g.strokeStyle = i % 2 ? '#3f6a45' : '#57855a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(bx, h); g.quadraticCurveTo(bx, h * 0.6, bx + sway, 70 + i * 14); g.stroke();
+  }
+  g.fillStyle = 'rgba(120,170,110,.85)';                                                   // the lily pad at the bottom
+  g.beginPath(); g.ellipse(240 + Math.sin(t * 0.5) * 90, h - 10, 26, 6, 0, 0.3, Math.PI * 2 - 0.3); g.lineTo(240 + Math.sin(t * 0.5) * 90, h - 10); g.fill();
+}
+
+// The koi, side on. look: body, patch and fin colors.
+const LOOK = {
+  a: {body: '#fbf3ea', spot: '#e2603f', fin: 'rgba(250,236,226,.8)', spots: [[0.62, -0.18, 0.2, 0.17], [0.1, -0.27, 0.26, 0.14], [-0.4, -0.2, 0.18, 0.12]]},
+};
+function koiDraw(g, k, t, look) {
+  const L = 28, c = LOOK[look || 'a'], sw = Math.sin(t * 5) * 0.22;
+  g.save(); g.globalAlpha = k.a; g.translate(k.x, k.y); g.rotate(k.tilt || 0); g.scale(k.dir, 1);
+  g.fillStyle = 'rgba(10,30,36,.28)'; g.beginPath(); g.ellipse(0, L * 0.55, L * 0.9, L * 0.12, 0, 0, 7); g.fill();   // soft shadow
+  g.fillStyle = c.fin;
+  g.save(); g.translate(-L * 0.78, 0); g.rotate(sw);                                       // the tail
+  g.beginPath(); g.moveTo(4, 0); g.quadraticCurveTo(-L * 0.25, -L * 0.15, -L * 0.58, -L * 0.44);
+  g.quadraticCurveTo(-L * 0.42, 0, -L * 0.58, L * 0.44); g.quadraticCurveTo(-L * 0.25, L * 0.15, 4, 0); g.fill(); g.restore();
+  g.beginPath(); g.moveTo(L * 0.3, -L * 0.32); g.quadraticCurveTo(-L * 0.05, -L * 0.62, -L * 0.42, -L * 0.26); g.closePath(); g.fill();   // the back fin
+  g.fillStyle = c.body;
+  g.beginPath(); g.moveTo(L, L * 0.02); g.bezierCurveTo(L * 0.92, -L * 0.4, -L * 0.35, -L * 0.42, -L * 0.85, 0);
+  g.bezierCurveTo(-L * 0.35, L * 0.34, L * 0.92, L * 0.36, L, L * 0.02); g.fill();
+  g.save(); g.clip(); g.fillStyle = c.spot;
+  for (const [px, py, rx, ry] of c.spots) { g.beginPath(); g.ellipse(px * L, py * L, rx * L, ry * L, 0, 0, 7); g.fill(); }
+  g.restore();
+  g.fillStyle = c.fin; g.save(); g.translate(L * 0.42, L * 0.2); g.rotate(0.8 + sw * 0.6);   // the side fin
+  g.beginPath(); g.ellipse(0, L * 0.12, L * 0.07, L * 0.17, 0, 0, 7); g.fill(); g.restore();
+  g.fillStyle = '#2a2030'; g.beginPath(); g.arc(L * 0.76, -L * 0.07, 1.7, 0, 7); g.fill();
+  g.restore();
+}
+
+function stone(g, x, y) {
+  g.fillStyle = P.stone; g.strokeStyle = P.stoneEdge; g.lineWidth = 1.2;
+  g.beginPath(); g.ellipse(x, y, 9, 7, 0, 0, 7); g.fill(); g.stroke();
+}
+function lotus(g, x, y, open) {
+  const o = ease(open);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * (0.25 + 0.4 * o), len = 9 + 3 * o;
+    g.save(); g.translate(x, y + 3); g.rotate(a + Math.PI / 2);
+    g.fillStyle = P.pink; g.strokeStyle = P.pinkDark; g.lineWidth = 0.8;
+    g.beginPath(); g.ellipse(0, -len * 0.6, 3.6 + 1.4 * o, len * 0.6, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  if (o > 0.4) { g.fillStyle = P.gold; g.beginPath(); g.arc(x, y + 2, 2.6 * o, 0, 7); g.fill(); }
+}
+function spout(g, x, ang, tip) {
+  g.save(); g.translate(x, 0); g.rotate(ang + tip * 0.08);
+  g.fillStyle = '#7fa65a'; g.fillRect(-7, -10, 14, 34); g.fillStyle = '#5c7f3f'; g.fillRect(-7, 12, 14, 3); g.restore();
+}
+function pebble(g, x, y) {
+  g.fillStyle = '#8fa3b5'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill();
+  g.strokeStyle = '#e8eef5'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 1.8, y - 1.8, 1.6, 0, 7); g.fill();
+}
+function ring(g, x, y, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(230,240,245,${0.6 * (1 - k)})`; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, y + 4, 6 + 26 * k, 2 + 6 * k, 0, 0, 7); g.stroke();
+}
+function guide(g, pts, upto) {
+  g.fillStyle = 'rgba(251,243,228,.85)';
+  for (let i = 6; i < Math.min(upto, pts.length); i += 6) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 1.7, 0, 7); g.fill(); }
+}
+function caption(g, w, h, text) {
+  if (!text) return;
+  g.font = '600 13px "Segoe UI",sans-serif';
+  const tw = g.measureText(text).width;
+  g.fillStyle = 'rgba(10,8,20,.72)'; g.beginPath(); g.roundRect(w / 2 - tw / 2 - 10, h - 30, tw + 20, 22, 8); g.fill();
+  g.fillStyle = '#fbf3e4'; g.textAlign = 'center'; g.fillText(text, w / 2, h - 14); g.textAlign = 'left';
+}
+function fade(g, w, h, T, cycle) {
+  const a = Math.max(clamp((T - (cycle - 0.7)) / 0.7), 1 - clamp(T / 0.35));
+  if (a > 0) { g.fillStyle = `rgba(16,20,30,${a})`; g.fillRect(0, 0, w, h); }
+}
+function splash(g, x, y, k) {
+  if (k <= 0 || k >= 1) return;
+  g.strokeStyle = `rgba(240,248,250,${0.7 * (1 - k)})`; g.lineWidth = 1.4;
+  g.beginPath(); g.ellipse(x, y + 6, 5 + 16 * k, 1.5 + 4 * k, 0, 0, 7); g.stroke();
+}
+
+// ---- the scenes: the guide first, then the drop, then the bud blooms ---------------------------
+const T0 = 1.6, SC = {};
+function drop(key, mode, swim) {
+  if (!SC[key]) {
+    const d = findDrop(mode, swim, T0), bi = crossAt(d.pts, 228);
+    SC[key] = Object.assign(d, {bi, bud: d.pts[bi], li: d.pts.findIndex(p => p[2]), ang: Math.atan2(-d.vx, 300) * 0.9});
+  }
+  return SC[key];
+}
+function koiScene(g, t, w, h, o) {
+  const d = drop(o.key, o.mode, o.swim), C = o.cycle || 7, T = t % C, n = Math.floor((T - T0) * 60);
+  pool(g, t, w, h);
+  koiDraw(g, koiAt(o.swim, T), t, 'a');
+  for (const [x, y] of o.stones || [[110, 82], [370, 82], [150, 196], [330, 196], [90, 150], [400, 150]]) stone(g, x, y);
+  if (T < T0) guide(g, d.pts, d.bi);
+  if (n >= 0 && n < d.pts.length) pebble(g, d.pts[n][0], d.pts[n][1]);
+  if (d.li >= 0) splash(g, d.pts[d.li][0], d.pts[d.li][1], (n - d.li) / 40);
+  const last = d.pts[d.pts.length - 1];
+  ring(g, last[0], WL, (T - T0 - d.pts.length / 60) / 1.2);
+  lotus(g, d.bud[0], d.bud[1], clamp((n - d.bi) / 18));
+  spout(g, 240, d.ang, T > 1.2 && T < 1.8 ? 1 : 0);
+  const riding = n >= 0 && n < d.pts.length && d.pts[n][2] === 1;
+  caption(g, w, h, T < T0 ? o.cap[0] : (d.li < 0 || n < d.li) ? o.cap[1] : riding || (o.mode === 'spring' && n < d.li + 60) ? o.cap[2] : o.cap[3]);
+  fade(g, w, h, T, C);
+}
+
+const SCENES = {
+  ride(g, t, w, h) { koiScene(g, t, w, h, {key: 'ride', mode: 'ride', swim: 'lane',
+    cap: ['The aim guide shows the landing and the ride', 'Aim for the koi\'s back', 'The pebble rides the koi', 'Then it slides off and drops']}); },
+  flick(g, t, w, h) { koiScene(g, t, w, h, {key: 'flick', mode: 'flick', swim: 'lane', cycle: 8,
+    cap: ['The aim guide shows the ride and the flick', 'Aim for the koi\'s back', 'The pebble rides the koi', 'Then its tail flicks the pebble back up']}); },
+  spring(g, t, w, h) { koiScene(g, t, w, h, {key: 'spring', mode: 'spring', swim: 'lane', cycle: 7.5,
+    cap: ['The aim guide shows the bounce', 'Aim for the koi\'s back', 'Its back springs the pebble high', 'No ride, just a big bounce']}); },
+  lane(g, t, w, h) { koiScene(g, t, w, h, {key: 'lane', mode: 'ride', swim: 'lane', cycle: 9,
+    cap: ['The koi swims one level lane', 'It turns round at each end', 'A ride stays level', 'Easy to time']}); },
+  wave(g, t, w, h) { koiScene(g, t, w, h, {key: 'wave', mode: 'ride', swim: 'wave', cycle: 9,
+    cap: ['The koi swims a gentle wave', 'Its back rises and dips', 'The ride rises and dips with it', 'Prettier, a little harder to time']}); },
+  dive(g, t, w, h) { koiScene(g, t, w, h, {key: 'dive', mode: 'ride', swim: 'dive', cycle: 9,
+    cap: ['The koi dives at each end of its lane', 'Aim while it is up', 'The pebble rides the koi', 'Under at the ends, a pebble falls past']}); },
+  openA(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ccccc', 'ccccc', 'ollll']); },
+  openB(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ccccc', 'ollll', 'ollll']); },
+  openC(g, t, w, h) { boardsList(g, w, h, ['ccccc', 'ccccc', 'ccccc', 'cccol', 'ollll']); },
+};
+
+const AREAS = [['The Lotus Pond', ['Stepping Stones', 'Two Rings', 'The Bridge', 'Drifting Log', 'Full Bloom']],
+  ['Bamboo Grove', ['First Gate', 'Two Gates', 'The Fence', 'Hidden Pond', 'Grove Bloom']],
+  ['Moon Garden', ['First Light', 'Moon Path', 'Night Fence', 'Moon Gate', 'Midnight Bloom']],
+  ['Waterfall Steps', ['First Swirl', 'Two Swirls', 'Falling Steps', 'Swirl Gate', 'Cascade Bloom']],
+  ['Koi Pool', ['First Koi', 'Two Koi', 'Koi Gate', 'Koi Swirl', 'Koi Bloom']]];
+function boardsList(g, w, h, cols) {
+  g.fillStyle = '#241b3d'; g.fillRect(0, 0, w, h);
+  const cw = 88;
+  AREAS.forEach(([title, names], a) => {
+    const x = 6 + a * 94, st = cols[a];
+    g.fillStyle = a === 4 ? '#f0c35a' : '#fbf3e4'; g.font = '600 11px Georgia,serif'; g.fillText(title, x, 24);
+    names.forEach((n, i) => {
+      const y = 36 + i * 45, s = st[i];
+      g.fillStyle = s === 'l' ? '#2e2450' : '#4a3466'; g.beginPath(); g.roundRect(x, y, cw, 38, 8); g.fill();
+      if (s === 'o') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = s === 'l' ? '#7d7396' : '#fbf3e4'; g.font = '9.5px "Segoe UI",sans-serif'; g.fillText(n, x + 6, y + 30);
+      if (s === 'c') { g.strokeStyle = '#f0c35a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + cw - 18, y + 10); g.lineTo(x + cw - 14, y + 14); g.lineTo(x + cw - 8, y + 6); g.stroke(); }
+      if (s === 'l') { g.strokeStyle = '#7d7396'; g.lineWidth = 1.6; g.beginPath(); g.arc(x + cw - 12, y + 10, 3.5, Math.PI, 0); g.stroke(); g.fillStyle = '#7d7396'; g.fillRect(x + cw - 17, y + 10, 10, 8); }
+    });
+  });
+}
+
+const DECISION = {
+  title: "Pebble Rain: Koi Pool",
+  intro: "Pick how the fifth area plays, looks and opens. One pick per question. Your picks become the 0.6.0 build briefs.",
+  note: "Koi Pool adds five boards and one new piece: the koi, a slow fish that swims a fixed lane across the board, under the stones. A pebble that lands on its back gets the koi's power, which you pick first. A pebble that meets its side, nose or tail just bounces off. The koi always swims the same way at the same speed and keeps swimming while you aim, like the log. So the same aim at the same moment always takes the same path, and the aim guide shows the landing and what comes after. The koi never scores by itself. Buds, the gold stone, the dragonfly, the lily pad and the score stay the same. Every board also gets its tall layout for upright phones. The moving previews are sketches drawn in code. Pictures marked Sketch are painted with Gemini in the approved art style, and the chosen one gets painted properly for the game. The board names are working names. After you paste your picks I write them into the game's files and the build briefs.",
+  label: "Pebble Rain Koi Pool picks",
+  questions: [
+    { id: "does", name: "What the koi does", sub: "The new rule. Each preview shows the aim guide first, then the drop.",
+      options: [
+        { title: "Ride its back", rec: true, media: {draw: 'ride'}, meta: ["The pebble lands on the koi's back and rides along for about a second, then slides off and drops", "The backlog idea. Calm and easy to plan: the guide shows where it gets off"] },
+        { title: "Ride, then flick", media: {draw: 'flick'}, meta: ["It rides the same way, then the koi's tail flicks it back up into the stones", "More hits from one drop. Livelier, a little less calm"] },
+        { title: "Springy back", media: {draw: 'spring'}, meta: ["No ride. The koi's back bounces the pebble higher than a stone does", "The simplest. A moving springboard, more like a bumper"] } ] },
+    { id: "swim", name: "How the koi swims", sub: "The koi's path. It keeps swimming while you aim, and the guide shows where it will be.",
+      options: [
+        { title: "Straight lane", rec: true, media: {draw: 'lane'}, meta: ["Back and forth along one level line, turning round at each end", "The easiest to read and to time"] },
+        { title: "Gentle wave", media: {draw: 'wave'}, meta: ["Back and forth along a soft up and down wave", "A ride rises and dips. Prettier, a little harder to time"] },
+        { title: "Lane with dives", media: {draw: 'dive'}, meta: ["A level lane, but it dives under at each end for a moment. A pebble falls past while it is under", "Adds timing: catch it while it is up"] } ] },
+    { id: "look", name: "The koi look", sub: "How the koi looks on the dark water. It must stand out from the cream stones, the pink buds, the gold stone and your grey-blue pebble.",
+      options: [
+        { title: "Red and white", rec: true, media: {img: I('koi_a')}, meta: ["A white koi with soft red-orange patches along its back and on its head", "The classic koi. The white body reads best on the dark water. Sketch"] },
+        { title: "White with a red crown", media: {img: I('koi_b')}, meta: ["A pure white koi with one round red spot on its head", "The calmest and simplest. Sketch"] },
+        { title: "Sunset orange", media: {img: I('koi_c')}, meta: ["A soft orange koi with long cream fins", "The warmest. Orange sits close to the gold stone for some color blind players, so its shape does the work. Sketch"] } ] },
+    { id: "backdrop", name: "The backdrop", sub: "The painting behind every Koi Pool board. The middle stays dark open water so the stones and the koi read.",
+      options: [
+        { title: "Autumn maples", rec: true, media: {img: I('pool_a')}, meta: ["Red and amber maples frame a still pool, with fallen leaves at the edges and a small wooden bridge far off", "A new season after dusk, golden hour, night and morning. Warm and rich. Sketch"] },
+        { title: "Soft rain", media: {img: I('pool_b')}, meta: ["Willows and reeds in a soft rain, with small rain rings on the water", "Fits the name Pebble Rain. The quietest, a little grey. The game keeps the rain soft and slow. Sketch"] },
+        { title: "Snowy pool", media: {img: I('pool_c')}, meta: ["Snow on the banks and pines, a pale lavender winter sky and open dark water", "The coolest look. The sketch copied a spout at the top: the game draws its own. Sketch"] } ] },
+    { id: "music", name: "Koi Pool music", sub: "What plays on a Koi Pool board. The start screen keeps Water Lily.",
+      options: [
+        { title: "Kalimba Relaxation Music (now)", rec: true, media: {audio: A('kalimba_relaxation_music')}, meta: ["The gameplay track of every area keeps playing", "7:08, so it rarely repeats. Nothing new to pick"] },
+        { title: "A koi track", meta: ["Koi Pool gets its own calm track", "I bring three calm Kevin MacLeod tracks on a short music page first"] } ] },
+    { id: "open", name: "When it opens", sub: "The Boards list gets five areas. Gold ring: open. Gold tick: cleared. Lock: not yet.",
+      options: [
+        { title: "After Cascade Bloom", rec: true, media: {draw: 'openA', still: true}, meta: ["Clear the falls' last board to open Koi Pool. Its boards then open one by one", "Same as every area so far"] },
+        { title: "With the falls", media: {draw: 'openB', still: true}, meta: ["Koi Pool opens after Midnight Bloom, at the same time as Waterfall Steps", "Two areas to play in any order"] },
+        { title: "After three falls boards", media: {draw: 'openC', still: true}, meta: ["Clear any three Waterfall Steps boards to open Koi Pool", "A middle way"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className=md.still?'wrap':'wrap live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
