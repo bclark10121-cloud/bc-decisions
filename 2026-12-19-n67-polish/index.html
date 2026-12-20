@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.3.2: the polish</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fixed{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.fixed figure{margin:0;background:var(--card);border-radius:12px;padding:9px;flex:1 1 300px;max-width:560px}.fixed img{width:100%;border-radius:7px}.fixed figcaption{color:var(--mute);font-size:12px;margin-top:4px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div><div class="fixed"><figure><img src="img/her_now.jpg" alt="The herder and her bow in 0.3.1, four times bigger"><figcaption>Her and her bow in 0.3.1, four times bigger. The bow is the two thin gray lines.</figcaption></figure><figure><img src="img/icons.jpg" alt="Eight painted item pictures: three bows, a shield, a hat, a jacket, a glove and sandals"><figcaption>A sample of painted item pictures for the bag, in the game's inked style.</figcaption></figure></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+// Arrow previews over a real 0.3.1 frame (b01): she draws by the gate, five grazers in a line.
+// Drawn in screen pixels of a 1280 by 720 game frame (zoom 1.33). At 2x on the speed bar the scene runs at game speed.
+const BG = new Image(); BG.src = "img/arrow_bg.jpg";
+const HAND = [108, 112], LINE_Y = 128, GX = [232, 310, 388, 466, 545];
+const INKC = "#1b1712", WOOD = "#d9c08c", HEADC = "#4a4e54", FL = "#efe6cf", FLH = "#b8521f";
+function arrowAt(g, x, y, heavy) {
+  const L = 48, w = heavy ? 4 : 3, tail = x - L;
+  g.lineCap = "round";
+  g.strokeStyle = INKC; g.lineWidth = w + 4; g.beginPath(); g.moveTo(tail, y); g.lineTo(x, y); g.stroke();
+  g.strokeStyle = WOOD; g.lineWidth = w; g.beginPath(); g.moveTo(tail, y); g.lineTo(x, y); g.stroke();
+  const hl = heavy ? 12 : 10, hw = heavy ? 6 : 5;
+  g.fillStyle = INKC; g.beginPath(); g.moveTo(x + hl + 2, y); g.lineTo(x - 2, y - hw - 2); g.lineTo(x - 2, y + hw + 2); g.fill();
+  g.fillStyle = HEADC; g.beginPath(); g.moveTo(x + hl, y); g.lineTo(x, y - hw); g.lineTo(x, y + hw); g.fill();
+  for (const sd of [-1, 1]) {
+    g.fillStyle = INKC; g.beginPath(); g.moveTo(tail + 13, y); g.lineTo(tail - 2, y + sd * 8); g.lineTo(tail - 2, y); g.fill();
+    g.fillStyle = heavy ? FLH : FL; g.beginPath(); g.moveTo(tail + 11, y); g.lineTo(tail, y + sd * 6); g.lineTo(tail, y); g.fill();
+  }
+}
+function streak(g, x0, x1, y, rgb, a, wd) {
+  if (x1 - x0 < 2) return;
+  const gr = g.createLinearGradient(x0, 0, x1, 0);
+  gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${a})`);
+  g.strokeStyle = gr; g.lineWidth = wd; g.lineCap = "butt"; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+}
+function flash(g, x, age) {
+  if (age < 0 || age > 0.16) return;
+  const k = age / 0.16;
+  g.fillStyle = `rgba(255,255,255,${0.85 * (1 - k)})`;
+  g.beginPath(); g.ellipse(x, 138, 16 + 10 * k, 12 + 7 * k, 0, 0, Math.PI * 2); g.fill();
+}
+// one flight: start time, speed px/s, end x, heavy. Returns the head x or null.
+function headX(tt, t0, v, xEnd) { if (tt < t0) return null; const x = HAND[0] + 48 + (tt - t0) * v; return x > xEnd ? null : x; }
+function yAt(x) { const k = Math.min(1, (x - HAND[0]) / 60); return HAND[1] + (LINE_Y - HAND[1]) * k; }
+function scene(kind) {
+  return (g, t, w, h) => {
+    const tt = (t * 0.5) % 2.6, s = w / 640;
+    g.scale(s, s);
+    if (BG.complete) g.drawImage(BG, 0, 0, 640, 360); else { g.fillStyle = "#4f7a33"; g.fillRect(0, 0, 640, 360); }
+    // the shot: 16 tiles a second = 960 px/s, stops in the first grazer
+    const shots = [{ t0: 0.25, v: 960, end: GX[0] - 4, heavy: false }, { t0: 1.05, v: 720, end: 760, heavy: true }];
+    for (const sh of shots) {
+      const x = headX(tt, sh.t0, sh.v, sh.end + 60);
+      const hx = x === null ? null : Math.min(x, sh.end);
+      // hits
+      const hitXs = sh.heavy ? GX : [GX[0]];
+      for (const gx of hitXs) { const tHit = sh.t0 + (gx - 12 - HAND[0] - 48) / sh.v; flash(g, gx, tt - tHit); }
+      if (hx === null) continue;
+      if (!sh.heavy && x > sh.end) continue;   // the plain arrow is gone once it hits
+      const y = yAt(hx);
+      const rgb = sh.heavy ? "230,150,105" : "255,250,235";
+      if (kind === "b") streak(g, hx - 48 - (sh.heavy ? 70 : 40), hx - 46, y, rgb, sh.heavy ? 0.75 : 0.6, sh.heavy ? 5 : 4);
+      if (kind === "c") streak(g, Math.max(HAND[0], hx - 48 - (sh.heavy ? 320 : 220)), hx - 46, y, sh.heavy ? "184,82,31" : "239,230,207", 0.85, 3);
+      arrowAt(g, hx, y, sh.heavy);
+    }
+    // a fading trail after the Through Shot has passed (option C only)
+    if (kind === "c") {
+      const pass = tt - (1.05 + (760 - HAND[0] - 48) / 720);
+      if (pass > 0 && pass < 0.35) streak(g, 380, 700, LINE_Y, "184,82,31", 0.85 * (1 - pass / 0.35), 3);
+    }
+  };
+}
+const SCENES = { arr_a: scene("a"), arr_b: scene("b"), arr_c: scene("c") };
+const DECISION = {
+  title: "Many at Once 0.3.2: the polish",
+  intro: "You said the graphics are not great: the bow, the arrows and the picture that shows what each button does. 0.3.2 is a polish release for those. Three things need your pick. The rest is listed above the picks and comes in every case.",
+  note: "Comes in every case. Her bow: limbs twice as thick, a dark ink outline and a dark string, so it reads as a bow and not as two gray lines (her picture below). Her outline as thick as the grazers', so she stops looking softer than them. The bag's gray line drawings become painted item pictures in the game's inked style (sample below). The bars, the belt and the Bag and Menu buttons get frames in your Adobe and rust menu colors, with a coin picture and a bag picture. The bars keep their words and numbers. Town moves to the release after this one.",
+  label: "Many at Once 0.3.2 polish picks",
+  questions: [
+    { id: "cam", name: "How close the camera sits", sub: "Today she is about 45 pixels tall on a 720p screen. A closer camera makes her, the bow and the arrows bigger. Her bow reaches 7.5 tiles, so that much has to stay on screen. These previews blow up a 0.3.1 screenshot, so they look soft. In the game the sprites have twice this detail.",
+      options: [
+        { title: "As now", meta: ["15 tiles across. She is about 45 pixels tall", "The most warning before a pack reaches her. She stays small"], media: {img: "img/cam_a.jpg"} },
+        { title: "Closer", meta: ["12 tiles across. She is about 56 pixels tall", "Everything a quarter bigger. Her whole bow range still fits on the screen"], media: {img: "img/cam_b.jpg"}, rec: true },
+        { title: "Closest", meta: ["10 tiles across. She is about 68 pixels tall", "The biggest she can be. Her bow reaches past the screen sides, so she can shoot grazers you cannot see yet"], media: {img: "img/cam_c.jpg"} } ] },
+    { id: "bar", name: "What each button does", sub: "A picture of her shot and of Through Shot on screen, each with the button that fires it and the mana it costs. The button marks follow the device in use: mouse buttons and keys 1 to 4 on a PC, A, X, Y and B on a controller. On touch the two big buttons get the same pictures in place of the words Attack and Skill. These are painted over a real screenshot. In the game the bars keep their words and numbers, even where a preview leaves them out.",
+      options: [
+        { title: "One bar at the bottom", meta: ["The shot on the left, Through Shot on the right, the four potions between them, in one adobe and rust bar", "The classic layout for this kind of game. Keeps the pasture clear"], media: {img: "img/bar_a.jpg"}, rec: true },
+        { title: "Pad diamond", meta: ["Four round buttons at the bottom right laid out like the controller face: A shoots, X Through Shot, Y a health potion, B a mana potion", "Matches the controller one to one. On a PC the same places show the mouse buttons and keys"], media: {img: "img/bar_b.jpg"} },
+        { title: "Two big corners", meta: ["The shot in the bottom left corner, Through Shot in the bottom right, the potions small in the middle", "The biggest pictures. The big circles cover more of the pasture"], media: {img: "img/bar_c.jpg"} } ] },
+    { id: "arrow", name: "Arrows in flight", sub: "Today an arrow is a pale dash about 33 pixels long. Every option makes it half again as long and twice as thick, with a dark ink outline like the grazers. Each scene shows a shot into the first grazer, then a Through Shot down the line, at real size over a 0.3.1 frame. At 2x on the speed bar it runs at game speed. 1x is half speed.",
+      options: [
+        { title: "Bolder arrow", meta: ["Longer, thicker and inked. No trail", "The cleanest look. At full speed it can still blur"], media: {draw: "arr_a"} },
+        { title: "Bolder with a streak", meta: ["A short pale streak behind each arrow, a longer rust one behind Through Shot", "Reads in motion without hiding the grazers"], media: {draw: "arr_b"}, rec: true },
+        { title: "Bolder with a long trail", meta: ["A long fading line marks each arrow's path for a moment: cream for a shot, rust for Through Shot", "Shows exactly where Through Shot went. Busier when she shoots fast"], media: {draw: "arr_c"} } ] } ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
