@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.4.0: the town</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const SCENES = {};
+const DECISION = {
+  title: "Many at Once 0.4.0: the town",
+  intro: "0.4.0 opens the gate. Past it is the town: the smith who buys and sells gear, the healer who fills your health, the stall for potions, a stash chest in her house and the whistle that calls the minibus home. Four things need your pick.",
+  note: "Comes in every case. The town is safe: no grazer goes through the gate and health and mana refill there. The stash is a chest in her house with an 8 by 6 grid, like the bag, and coins kept in it are never lost in a fall. The smith sells a fresh row of gear each trip home and buys what you bring. The keepers talk in the storybook talk box from the kit. The town art gets painted from your pick and comes back to you for an Approve them, as the pasture did. These are previews from the game's style block, not the final art.",
+  label: "Many at Once 0.4.0 town picks",
+  questions: [
+    { id: "layout", name: "The town's layout", sub: "What you walk into through the gate. The minibus stop stays inside the gate in every option.",
+      options: [
+        { title: "Market square", meta: ["The gate opens onto one square: the smithy with its oil drum forge, the healer, the potion stall, the minibus and her house, all on one screen", "The shortest trip from the gate to every keeper, so home and out again stays quick (pillar 3)"], media: {img: "img/layout_a.jpg"}, rec: true },
+        { title: "One long street", meta: ["A dirt street from the gate down to the lake shore, the keepers on both sides, her house at the far end", "Reads most like a real town. More walking on every trip home"], media: {img: "img/layout_b.jpg"} },
+        { title: "Pens and yards", meta: ["Houses stand apart among round stone pens with the town's herd, each keeper in a walled yard", "The herd at home. Paths wind, so the keepers are spread out"], media: {img: "img/layout_c.jpg"} } ] },
+    { id: "cast", name: "Who runs the town", sub: "The four keepers: the smith, the healer, the stall keeper and the minibus conductor. Each gets a name and a few talk box lines.",
+      options: [
+        { title: "Neighbors", meta: ["An old smith in goggles and a scorched apron, a healer in a long cardigan with a thermos, a teenage stall keeper in a school tracksuit, a conductor in a safety vest with a ticket strip", "Everyday people of the town. The safest pick"], media: {img: "img/cast_a.jpg"} },
+        { title: "Her family", meta: ["Her aunt is the smith and works bow limbs at the forge, her grandmother the healer, a young cousin keeps the stall, her laughing uncle drives the minibus", "Gives her a reason to fight for the town, and their talk can grow release by release. They share her rust and tan"], media: {img: "img/cast_b.jpg"}, rec: true },
+        { title: "Odd trades", meta: ["A young mechanic who beats truck springs into gear, a bonesetter in a work coat, an old man with a cart of many small drawers, a girl of twelve who shouts the stops", "The most unusual cast. The spring smith fits blades more than bows"], media: {img: "img/cast_c.jpg"} } ] },
+    { id: "drawn", name: "How the keepers are drawn", sub: "Both samples are at game size, 4 times bigger. Left: a painted keeper. Right: her own 3D render.",
+      options: [
+        { title: "Painted, with a small sway", meta: ["Each keeper is painted once, facing the camera, with the same thick ink ring she has, and sways a little as they breathe", "They stand at their post, so one facing is enough. Matches the painted town. Quick to make"], media: {img: "img/drawn_painted.jpg"}, rec: true },
+        { title: "3D models like her", meta: ["Each keeper is made as a 3D model and rendered in 8 directions with an idle motion, as she and the grazers are", "They can turn to face her. Each one takes a model, a rig and a render, so the release takes longer"], media: {img: "img/drawn_3d.jpg"} } ] },
+    { id: "whistle", name: "The whistle home", sub: "In the classic games a scroll opens a way back to town. Here she blows a whistle and the minibus comes for her.",
+      options: [
+        { title: "Tickets, like the old scrolls", meta: ["Bus tickets come from the stall, a few coins each. Blow the whistle anywhere on the pasture and the minibus takes her to town. In town it waits to take her back to the same spot once", "The classic loop, and coins get a use. Run out of tickets and you walk"], rec: true },
+        { title: "Free, with a wait", meta: ["No tickets. She stands still for 3 seconds while the minibus comes, and a bite stops it. No ride back: she walks out from the gate", "No cost, but a trip home costs the walk back"] },
+        { title: "Free, both ways", meta: ["No tickets and no wait. The minibus takes her home and back to the same spot whenever she likes", "The simplest. The trip home costs nothing at all"] } ] } ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
