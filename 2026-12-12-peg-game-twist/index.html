@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>N66 peg game: pick the twist</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<!-- Decision page (G0.16). N66, a Peggle-style game. Research: game-studio docs/research/PEG_GAME_TWISTS_2026-12-12.md -->
+<!-- Decision page (G0.16). N66, a classic peg game. Research: game-studio docs/research/PEG_GAME_TWISTS_2026-12-12.md -->
 <style>
 :root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
@@ -205,8 +205,8 @@ function orbitMove(S,b,dt){const n=Math.max(1,Math.ceil(dt*240)),h=dt/n;for(let 
 // ---------- the decision ----------
 const DECISION = {
   title: "N66 peg game: pick the twist",
-  intro: "A new Peggle-style game. Four twists that no peg game has today. Pick one and a design chat writes the one-page brief.",
-  note: "Today's busy lane is pachinko roguelikes with build combos: Peglin, Ballionaire, Nubby's Number Factory and at least seven more on Steam in 2026. These four change the board itself instead. All four keep the aim, the bounce, target pegs, a free ball bucket and the last peg slow motion. The previews are rough moving sketches, not the art. Every name is unchecked (G4.8). Full research and the scores: docs/research/PEG_GAME_TWISTS_2026-12-12.md in game-studio. Paste your pick in the chat and it goes into IDEAS_BACKLOG.md as N66.",
+  intro: "A new classic peg game. Four twists that no peg game has today. Pick one and a design chat writes the one-page brief.",
+  note: "Today's busy lane is pachinko roguelikes with build combos: at least ten on Steam in 2026. These four change the board itself instead. All four keep the aim, the bounce, target pegs, a free ball bucket and the last peg slow motion. The previews are rough moving sketches, not the art. Every name is unchecked (G4.8). Full research and the scores: docs/research/PEG_GAME_TWISTS_2026-12-12.md in game-studio. Paste your pick in the chat and it goes into IDEAS_BACKLOG.md as N66.",
   label: "N66 peg game picks",
   questions: [
     { id: "q1", name: "Which twist?", sub: "Scores are out of 35: build ease, content cost, clip pull, pull to come back, market gap, timing and studio fit.",

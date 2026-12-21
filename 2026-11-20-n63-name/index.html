@@ -62,16 +62,16 @@ SCENES.c=card('PUFFCLOUD PATROL','Stage 1: Cloud Harbor');
 SCENES.d=card('UPDRAFT ACES','Stage 1: Cloud Harbor');
 const DECISION = {
   title: "N63 name: pick one",
-  intro: "N63 is the 1942 style shooter: a bearded pilot in a prop plane over fantasy skies, soft fail, no bosses. Each card shows the name on a moving title screen with the plane flying up through the clouds.",
-  note: "Checked with a web search on 2026-11-20 only. No trademark search and not legal advice. A full G4.8 check (stores and trademarks) runs before release 0.3. Dropped while checking: Barnstorm Skies (Barnstorming and Barnstormers already exist) and TaleSpin style names (Disney). The font on the cards is a stand-in. The title font gets its own pick later. After you paste your pick, the name goes into ideas/n63/PLAN.md and IDEAS_BACKLOG.md.",
+  intro: "N63 is the classic arcade plane shooter: a bearded pilot in a prop plane over fantasy skies, soft fail, no bosses. Each card shows the name on a moving title screen with the plane flying up through the clouds.",
+  note: "Checked with a web search on 2026-11-20 only. No trademark search and not legal advice. A full G4.8 check (stores and trademarks) runs before release 0.3. Dropped while checking: Barnstorm Skies and a few cartoon-style names (similar names already exist). The font on the cards is a stand-in. The title font gets its own pick later. After you paste your pick, the name goes into ideas/n63/PLAN.md and IDEAS_BACKLOG.md.",
   label: "N63 name picks",
   questions: [
     { id: "name", name: "N63 name", sub: "One pick. Add a note if you want a mix, such as a name plus a subtitle.",
       options: [
-        { title: "Propwash", meta: ["Web search: no game by this name found. Near: small jam games called Propeller and Propellers.", "The air thrown back by a propeller. Short, easy to say, fits a prop plane shooter."], media: {draw:"a"}, rec: true },
+        { title: "Propwash", meta: ["Web search: no game by this name found. Near: a few small jam games.", "The air thrown back by a propeller. Short, easy to say, fits a prop plane shooter."], media: {draw:"a"}, rec: true },
         { title: "Cloudline", meta: ["Web search: no game by this name found.", "Calm and airy. Says less about planes or shooting."], media: {draw:"b"} },
-        { title: "Puffcloud Patrol", meta: ["Web search: no game by this name found. Puff (2017 mobile shooter) is close in sound.", "Playful and friendly. Fits the toy render look most."], media: {draw:"c"} },
-        { title: "Updraft Aces", meta: ["Web search: crowded. Many small itch.io games named Updraft, plus Acecraft and other Aces titles.", "Clear about flying aces. Hardest to stand out in a search."], media: {draw:"d"} } ] } ]
+        { title: "Puffcloud Patrol", meta: ["Web search: no game by this name found. A 2017 mobile shooter is close in sound.", "Playful and friendly. Fits the toy render look most."], media: {draw:"c"} },
+        { title: "Updraft Aces", meta: ["Web search: crowded. Many small games use Updraft or Aces in their names.", "Clear about flying aces. Hardest to stand out in a search."], media: {draw:"d"} } ] } ]
 };
 const $=s=>document.querySelector(s), picks={};
 $('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;

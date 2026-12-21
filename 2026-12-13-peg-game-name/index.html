@@ -35,23 +35,23 @@ const SCENES = {};
 const DECISION = {
   title: "Peg game (N66): the name",
   intro: "The classic peg game needs a name before the one-page brief. Each name below was checked on the web, Steam, Google Play, the App Store and itch.io on 2026-12-13. None is taken.",
-  note: "The previews use the draft lotus pond look, which is not approved yet. The look and the title font come later on their own pages, so only the name matters here. Dropped in the check: Bloomfall (three games use it), Ripple Drop (an itch.io jam game) and Lily Bounce (an App Store game). Plink Pond and Lotus Drop from the first check stay on file. Want a name of your own? Write it in the notes box. After you paste your pick I write the one-page brief (G4.14) for your yes.",
+  note: "The previews use the draft lotus pond look, which is not approved yet. The look and the title font come later on their own pages, so only the name matters here. Dropped in the check: three names other games already use. Plink Pond and Lotus Drop from the first check stay on file. Want a name of your own? Write it in the notes box. After you paste your pick I write the one-page brief (G4.14) for your yes.",
   label: "N66 name pick",
   questions: [
     { id: "name", name: "The name", sub: "One pick. The notes box takes a name of your own.",
       options: [
         { title: "Peg Bloom", rec: true, media: { img: "img/peg-bloom.svg" },
           meta: ["Says the game in two words: pegs, and target pegs that bloom when hit.",
-                 "Nearest: PEG (a peg solitaire game) and Pug Bloom (itch.io)."] },
+                 "Nearest: two small games with similar names."] },
         { title: "Pondfall", media: { img: "img/pondfall.svg" },
           meta: ["One word that sounds like a place. The ball falls through the pond.",
-                 "Nearest: Pinfall (a Steam rage game), Plunderfall and Pratfall."] },
+                 "Nearest: a few games with similar names."] },
         { title: "Pebble Rain", media: { img: "img/pebble-rain.svg" },
           meta: ["Soft and calm. Balls rain down on the stones.",
-                 "Nearest: Bleb Rain (itch.io), Pebble Pet (Steam) and Pebble Pit (itch.io)."] },
+                 "Nearest: a few small games with similar names."] },
         { title: "Tumble Pond", media: { img: "img/tumble-pond.svg" },
           meta: ["Playful. The ball tumbles down a pond board.",
-                 "Nearest: Turtle Tumble (itch.io), a few games called Tumble and Plump! Dumb Frog Pond (Steam)."] } ] } ]
+                 "Nearest: a few games with similar names."] } ] } ]
 };
 const $=s=>document.querySelector(s), picks={};
 $('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
