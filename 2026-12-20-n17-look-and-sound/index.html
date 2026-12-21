@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N17 Paid in Kind: look and sound</title>
+<!-- Decision page (G0.16). New game look and sound page, sections from NEW_GAME_LOOK_AND_SOUND.md, APK icon first.
+     Everything the page needs ships in this folder: img/, audio/ and fonts/. It loads nothing from other sites. -->
+<style>
+@font-face{font-family:'Fredericka the Great';src:url(fonts/frederickathegreat.woff2) format('woff2')}
+@font-face{font-family:'Inknut Antiqua';font-weight:700;src:url(fonts/inknutantiqua-bold.woff2) format('woff2')}
+@font-face{font-family:'Germania One';src:url(fonts/germaniaone.woff2) format('woff2')}
+:root{--bg:#12231f;--card:#1f3b33;--ink:#f2efe6;--mute:#b3c4ba;--acc:#d9ae52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:700 28px Georgia,serif;margin:0 0 6px}h2{font:700 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in}audio{width:100%;margin:10px 0 8px}
+.card canvas.still{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in;display:block}
+.rec{display:inline-block;background:#2f5246;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px 'Segoe UI',sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2f5246;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1a1408}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2f5246;border-radius:10px;padding:10px;font:14px 'Segoe UI',sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0b1714ee;border-top:1px solid #2f5246;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1a1408}.spd.on{background:#44705f;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px 'Segoe UI',sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:26px 10px;text-align:center;background:linear-gradient(#e0b274,#c08a4e 55%,#8a5a30);color:#f2efe6;font-size:38px;line-height:1.1;text-shadow:0 3px 0 #5e3b1e}
+.fontbox small{display:block;font:600 12px 'Segoe UI',sans-serif;color:#f2efe6;text-shadow:none;margin-top:10px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const NAME = "Paid in Kind";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function grad(g, y0, y1, stops) { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([p, c]) => s.addColorStop(p, c)); return s; }
+function blocks(g, x0, y0, x1, y1, rowH, col) {
+  g.strokeStyle = col; g.lineWidth = 1;
+  for (let y = y0, r = 0; y < y1; y += rowH, r++) {
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    for (let x = x0 + (r % 2 ? 26 : 0); x < x1; x += 52) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(y + rowH, y1)); g.stroke(); }
+  }
+}
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const SCENES = {
+  // A: the hall at midday from a seat. The goat on the table turns her head to you, chews and looks away.
+  hall(g, t, w, h) {
+    const L = 8, T = t % L;
+    g.fillStyle = grad(g, 0, 170, [[0, '#e0b274'], [1, '#c08a4e']]); g.fillRect(0, 0, w, 170);
+    blocks(g, 0, 0, w, 170, 24, 'rgba(94,59,30,.16)');
+    g.fillStyle = grad(g, 170, h, [[0, '#b17c44'], [1, '#7d5129']]); g.fillRect(0, 170, w, h - 170);
+    const mx = -80 + ((t * 7) % (w + 260));
+    for (let i = 0; i < 5; i++) {
+      const x = 112 + i * 66, y = 30, ww = 40, wh = 96;
+      g.save(); g.beginPath(); g.moveTo(x, y + wh); g.lineTo(x, y + 20); g.arc(x + ww / 2, y + 20, ww / 2, Math.PI, 0); g.lineTo(x + ww, y + wh); g.closePath(); g.clip();
+      g.fillStyle = grad(g, y, y + wh, [[0, '#8fc3ea'], [0.62, '#dbeef7'], [1, '#e8e0c0']]); g.fillRect(x, y, ww, wh);
+      g.fillStyle = '#93aaa0'; g.beginPath(); g.moveTo(x - 12, y + 80); g.lineTo(x + 6 + i * 4, y + 42); g.lineTo(x + 24, y + 64); g.lineTo(x + 46, y + 48 - i * 3); g.lineTo(x + 62, y + 82); g.closePath(); g.fill();
+      g.fillStyle = '#b9b28c'; g.fillRect(x, y + 76, ww, wh - 76); g.fillStyle = '#ddd3aa'; g.fillRect(x, y + 82, ww, 3);
+      for (let k = 0; k < 5; k++) { const ux = mx - k * 11, uy = y + 80; g.fillStyle = '#5a4030'; g.fillRect(ux, uy - 3, 6, 3); g.fillRect(ux + 5, uy - 5, 2, 3); g.fillStyle = k % 2 ? '#a3482e' : '#2f5246'; g.fillRect(ux + 1, uy - 5, 3, 2); }
+      g.restore();
+      g.strokeStyle = '#9a6a38'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + wh); g.lineTo(x, y + 20); g.arc(x + ww / 2, y + 20, ww / 2, Math.PI, 0); g.lineTo(x + ww, y + wh); g.stroke();
+      g.fillStyle = '#ecc98f'; g.fillRect(x - 6, y + wh, ww + 12, 7); g.fillStyle = 'rgba(94,59,30,.35)'; g.fillRect(x - 6, y + wh + 7, ww + 12, 2);
+      if (i < 3) [['#f4f1ea', 6, 7, 6], ['#d9ae52', 17, 6, 8], ['#b5432e', 28, 7, 5]].slice(0, 3 - i).forEach(([c, dx, s, hh]) => { g.fillStyle = c; g.fillRect(x + dx, y + wh - hh, s, hh); });
+      g.fillStyle = 'rgba(255,238,196,.10)'; g.beginPath(); g.moveTo(x, y + wh); g.lineTo(x + ww, y + wh); g.lineTo(x + ww - 70, 250); g.lineTo(x - 90, 250); g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 46; i++) { const x = (rnd(i) * w + t * 4 * (rnd(i + 5) - 0.5) + w) % w, y = 70 + rnd(i + 9) * 150 + Math.sin(t * 0.5 + i) * 6; g.fillStyle = `rgba(255,244,214,${0.25 + 0.3 * Math.sin(t * 0.8 + i * 2) ** 2})`; g.fillRect(x, y, 1.6, 1.6); }
+    // the kitchen hatch, Marit and steam
+    g.fillStyle = '#8b5e3c'; g.fillRect(16, 62, 70, 62); g.fillStyle = '#4a2e18'; g.fillRect(22, 68, 58, 50);
+    g.fillStyle = '#8a8d86'; g.beginPath(); g.arc(50, 90, 9, 0, 7); g.fill(); g.fillStyle = '#e7c39a'; g.beginPath(); g.arc(50, 93, 8, 0, 7); g.fill();
+    g.fillStyle = '#efe6d2'; g.beginPath(); g.roundRect(37, 102, 26, 18, 5); g.fill(); g.fillStyle = '#8b5e3c'; g.fillRect(12, 118, 78, 6);
+    for (let k = 0; k < 3; k++) { const p = (t * 0.25 + k / 3) % 1; g.strokeStyle = `rgba(255,255,255,${0.35 * (1 - p)})`; g.lineWidth = 2; g.beginPath(); for (let s = 0; s <= 10; s++) { const yy = 70 - p * 44 - s * 3, xx = 66 + k * 5 + Math.sin(yy * 0.2 + t + k) * 4; s ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }
+    for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#d98a4a' : '#e9c08a'; g.beginPath(); g.ellipse(96 + Math.sin(t + k) * 0.6, 66 + k * 8, 3.6, 4.2, 0, 0, 7); g.fill(); }
+    // the long table, seen from a seat
+    g.fillStyle = '#9a6b43'; g.beginPath(); g.moveTo(90, 214); g.lineTo(470, 214); g.lineTo(480, 232); g.lineTo(70, 232); g.closePath(); g.fill();
+    g.fillStyle = '#6b4529'; g.fillRect(70, 232, 410, 12); g.fillStyle = '#573720'; g.fillRect(96, 244, 14, 26); g.fillRect(440, 244, 14, 26);
+    // Receipt the goat
+    const look = ease((T - 1.4) / 1.0) * (1 - ease((T - 5.6) / 1.0)), chew = look > 0.8 ? 1 : 0;
+    const bx = 300, by = 186;
+    g.fillStyle = 'rgba(60,35,15,.25)'; g.beginPath(); g.ellipse(bx, 218, 36, 5, 0, 0, 7); g.fill();
+    g.strokeStyle = '#efe8da'; g.lineWidth = 5; [[-20, 0], [-12, 1], [14, 0], [22, 1]].forEach(([dx, o]) => { g.beginPath(); g.moveTo(bx + dx, by + 8); g.lineTo(bx + dx + o, 216); g.stroke(); });
+    g.fillStyle = '#3a2a1a'; [[-20, 0], [-12, 1], [14, 0], [22, 1]].forEach(([dx, o]) => g.fillRect(bx + dx + o - 3, 213, 6, 4));
+    g.fillStyle = '#f4efe4'; g.beginPath(); g.ellipse(bx, by, 32, 17, 0, 0, 7); g.fill();
+    g.fillStyle = '#c98f55'; g.beginPath(); g.ellipse(bx - 10, by - 5, 13, 9, 0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + 16, by + 6, 8, 6, 0, 0, 7); g.fill();
+    g.fillStyle = '#f4efe4'; g.beginPath(); g.ellipse(bx - 33, by - 8 + Math.sin(t * 3) * 1.5, 5, 3, -0.6, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(bx + 18, by - 12); g.lineTo(bx + 34, by - 34); g.lineTo(bx + 46, by - 28); g.lineTo(bx + 32, by - 2); g.closePath(); g.fill();
+    const hx = bx + 42 - look * 5, hy = by - 36;
+    g.fillStyle = '#c98f55'; g.beginPath(); g.ellipse(hx - 11 - look * 2, hy - 5, 7, 3.5, -0.5 - look * 0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + 2 + look * 11, hy - 5, 7 * (0.4 + 0.6 * look), 3.5, 0.5 + look * 0.3, 0, 7); g.fill();
+    g.strokeStyle = '#b9a98a'; g.lineWidth = 2.4; [[-4, -1], [3 + look * 3, 1]].forEach(([dx, s]) => { g.beginPath(); g.moveTo(hx + dx, hy - 9); g.quadraticCurveTo(hx + dx + s * 2, hy - 18, hx + dx - 5 + look * 5 * s, hy - 20); g.stroke(); });
+    g.fillStyle = '#f4efe4'; g.beginPath(); g.ellipse(hx, hy, 13 - 3 * look, 10 + 2 * look, 0, 0, 7); g.fill();
+    g.fillStyle = '#c98f55'; g.beginPath(); g.ellipse(hx - 4 + look * 1, hy - 3, 6, 6, 0, 0, 7); g.fill();
+    const jx = chew * Math.sin(t * 5) * 1.4, jy = chew * Math.abs(Math.sin(t * 5)) * 1.6;
+    g.fillStyle = '#f0d9c0'; g.beginPath(); g.ellipse(hx + 11 * (1 - look) + jx, hy + 4 + look * 4 + jy, 6.5, 5, 0, 0, 7); g.fill();
+    g.fillStyle = '#d99a8a'; g.beginPath(); g.ellipse(hx + 15 * (1 - look) + jx, hy + 3 + look * 4 + jy, 2.2, 1.6, 0, 0, 7); g.fill();
+    g.fillStyle = '#2a1c10'; g.beginPath(); g.arc(hx + 3 * (1 - look) - 5 * look, hy - 2, 1.7, 0, 7); g.fill();
+    g.globalAlpha = look; g.beginPath(); g.arc(hx + 5, hy - 2, 1.7, 0, 7); g.fill(); g.globalAlpha = 1;
+  },
+  // B: close on the hall wall. The ring swings once, slowly, on a draft from the stair.
+  ring(g, t, w, h) {
+    const L = 6, T = t % L;
+    g.fillStyle = grad(g, 0, h, [[0, '#e0b274'], [1, '#bb8548']]); g.fillRect(0, 0, w, h);
+    blocks(g, 0, 0, 372, h, 34, 'rgba(94,59,30,.20)');
+    g.fillStyle = grad(g, 0, h, [[0, '#6e4826'], [1, '#3d2714']]); g.fillRect(396, 0, w - 396, h);
+    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(224,178,116,${0.5 - k * 0.07})`; g.fillRect(396 + k * 4, 170 + k * 17, w, 6); }
+    g.fillStyle = '#ecc98f'; g.fillRect(372, 0, 24, h); g.fillStyle = 'rgba(94,59,30,.3)'; g.fillRect(394, 0, 2, h);
+    g.strokeStyle = '#f7f4ec'; g.lineWidth = 3; g.lineCap = 'round'; [[378, 0], [386, 2]].forEach(([x, o]) => { g.beginPath(); g.moveTo(x, 128 + o); g.lineTo(x + 3, 98 + o); g.stroke(); });
+    for (let s = 0; s < 3; s++) {
+      const x0 = 34 + s * 30, len = 7 - s;
+      g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + Math.sin(t * 1.1 + s) * 4, 20 + len * 17); g.stroke();
+      for (let k = 0; k < len; k++) { const sw = Math.sin(t * 1.1 + s) * 4 * (k + 1) / len; g.fillStyle = (k + s) % 2 ? '#d98a4a' : '#e9c08a'; g.beginPath(); g.ellipse(x0 + sw, 22 + k * 17, 8, 9, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(94,59,30,.25)'; g.beginPath(); g.ellipse(x0 + sw + 2, 25 + k * 17, 4, 5, 0, 0, 7); g.fill(); }
+    }
+    const a = 0.13 * Math.sin(Math.PI * 2 * T / 3) * Math.exp(-T / 2.4) * ease(T / 0.5), R = 92, nx = 232, ny = 34;
+    const drawRing = (dx, dy, col, kcol) => {
+      g.save(); g.translate(nx + dx, ny + dy); g.rotate(a);
+      g.strokeStyle = col; g.lineWidth = 8; g.beginPath(); g.arc(0, R, R, 0, 7); g.stroke();
+      g.lineWidth = 2;
+      for (let i = 0; i < 40; i++) { if (i === 30) continue; const th = i / 40 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th); g.beginPath(); g.moveTo(c * (R + 3), R + s * (R + 3)); g.lineTo(c * (R + 12), R + s * (R + 12)); g.arc(c * (R + 12) + s * 2.5, R + s * (R + 12) - c * 2.5, 2.5, th + Math.PI / 2 + Math.PI, th + Math.PI / 2 + Math.PI * 2); g.stroke(); }
+      g.translate(0, R * 2 + 4); g.rotate(-a * 1.6 + Math.sin(t * 2) * 0.01);
+      g.strokeStyle = kcol; g.fillStyle = kcol; g.lineWidth = 4; g.beginPath(); g.arc(0, 9, 7, 0, 7); g.stroke(); g.fillRect(-2, 16, 4, 26); g.fillRect(2, 32, 7, 4); g.fillRect(2, 38, 5, 4);
+      g.restore();
+    };
+    drawRing(7, 8, 'rgba(70,40,15,.22)', 'rgba(70,40,15,.22)'); drawRing(0, 0, '#3a3532', '#d9ae52');
+    g.fillStyle = '#2a2522'; g.beginPath(); g.arc(nx, ny, 5, 0, 7); g.fill();
+    g.fillStyle = grad(g, 0, h, [[0, 'rgba(255,240,205,.14)'], [1, 'rgba(60,35,15,.16)']]); g.fillRect(0, 0, w, h);
+  },
+  // C: the keep from outside at midday. Rain on the wet side, clear sky on the dry side. Nine mules cross under the gate.
+  pass(g, t, w, h) {
+    const L = 12, T = t % L;
+    g.fillStyle = grad(g, 0, 190, [[0, '#3f86c8'], [1, '#c6e3f3']]); g.fillRect(0, 0, w, h);
+    const wet = g.createLinearGradient(170, 0, 300, 0); wet.addColorStop(0, 'rgba(92,106,120,1)'); wet.addColorStop(1, 'rgba(92,106,120,0)'); g.fillStyle = wet; g.fillRect(0, 0, 300, 200);
+    g.fillStyle = 'rgba(255,244,190,.35)'; g.beginPath(); g.arc(404, 46, 30, 0, 7); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(404, 46, 17, 0, 7); g.fill();
+    g.fillStyle = '#56695f'; g.beginPath(); g.moveTo(0, 70); g.lineTo(70, 40); g.lineTo(150, 120); g.lineTo(240, 170); g.lineTo(240, h); g.lineTo(0, h); g.closePath(); g.fill();
+    g.fillStyle = '#b89462'; g.beginPath(); g.moveTo(w, 60); g.lineTo(400, 30); g.lineTo(330, 118); g.lineTo(240, 170); g.lineTo(240, h); g.lineTo(w, h); g.closePath(); g.fill();
+    g.fillStyle = '#3f5148'; g.beginPath(); g.moveTo(0, 178); g.quadraticCurveTo(130, 150, 240, 186); g.lineTo(240, h); g.lineTo(0, h); g.closePath(); g.fill();
+    g.fillStyle = '#a27c4c'; g.beginPath(); g.moveTo(w, 178); g.quadraticCurveTo(350, 150, 240, 186); g.lineTo(240, h); g.lineTo(w, h); g.closePath(); g.fill();
+    const ry = x => 190 + Math.abs(x - 240) * 0.16;
+    g.strokeStyle = '#ddd3aa'; g.lineWidth = 9; g.beginPath(); g.moveTo(-10, ry(-10)); g.lineTo(240, ry(240)); g.lineTo(w + 10, ry(w + 10)); g.stroke();
+    const lead = -40 + (T / L) * (w + 240);
+    for (let k = 0; k < 10; k++) {
+      const x = lead - k * 21, y = ry(x) - 2, st = Math.sin(t * 7 + k * 1.3) * 2;
+      if (k === 0) { g.fillStyle = '#2f5246'; g.fillRect(x - 2, y - 13, 5, 9); g.fillStyle = '#e7c39a'; g.beginPath(); g.arc(x + 0.5, y - 16, 3, 0, 7); g.fill(); g.fillStyle = '#3a2a1a'; g.fillRect(x - 2, y - 4, 2, 4 + st * 0.4); g.fillRect(x + 1, y - 4, 2, 4 - st * 0.4); continue; }
+      g.fillStyle = '#5a4030'; g.beginPath(); g.ellipse(x, y - 8, 8, 4.5, 0, 0, 7); g.fill(); g.fillRect(x + 6, y - 14, 4, 6); g.fillRect(x + 8, y - 16, 5, 4); g.fillRect(x + 8, y - 19, 1.5, 3);
+      g.fillRect(x - 6, y - 5, 2, 5 + st * 0.5); g.fillRect(x - 2, y - 5, 2, 5 - st * 0.5); g.fillRect(x + 3, y - 5, 2, 5 - st * 0.5); g.fillRect(x + 6, y - 5, 2, 5 + st * 0.5);
+      g.fillStyle = ['#a3482e', '#d9ae52', '#e9e2cc'][k % 3]; g.fillRect(x - 5, y - 15, 9, 5);
+    }
+    // the keep: a gate house over the road with a tower on the wet side
+    g.fillStyle = '#c08a4e'; g.fillRect(176, 86, 30, 108); g.fillRect(206, 112, 96, 34); g.fillRect(206, 146, 14, 48); g.fillRect(262, 146, 40, 48);
+    g.beginPath(); g.moveTo(220, 194); g.lineTo(220, 168); g.arc(241, 168, 21, Math.PI, 0); g.lineTo(262, 194); g.lineTo(262, 146); g.lineTo(220, 146); g.closePath(); g.fill();
+    g.fillStyle = '#e0b274'; g.fillRect(176, 86, 30, 5); g.fillRect(206, 112, 96, 5); g.fillStyle = 'rgba(94,59,30,.55)'; [[186, 104], [186, 128], [222, 124], [240, 124], [258, 124], [276, 124], [290, 124]].forEach(([x, y]) => g.fillRect(x, y, 5, 10));
+    g.fillStyle = 'rgba(94,59,30,.22)'; g.fillRect(176, 86, 8, 108);
+    g.strokeStyle = '#3a3532'; g.lineWidth = 2; g.beginPath(); g.moveTo(191, 86); g.lineTo(191, 58); g.stroke();
+    g.fillStyle = '#a3482e'; g.beginPath(); g.moveTo(192, 59); for (let s = 0; s <= 8; s++) g.lineTo(192 + s * 3, 59 + Math.sin(t * 4 - s * 0.8) * 2 * s / 8); for (let s = 8; s >= 0; s--) g.lineTo(192 + s * 3, 70 + Math.sin(t * 4 - s * 0.8) * 2 * s / 8); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(225,235,245,.55)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 70; i++) { const x = rnd(i) * 270, y = (rnd(i + 30) * h + t * 240) % h, a = clamp((250 - x) / 90, 0, 1); g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y + 12); g.stroke(); }
+    g.globalAlpha = 1; g.strokeStyle = 'rgba(255,250,230,.35)'; g.lineWidth = 1.5;
+    for (let k = 0; k < 4; k++) { g.beginPath(); for (let x = 300; x <= w; x += 6) { const y = 176 + k * 9 + Math.sin(x * 0.08 + t * 2.2 + k) * 1.8; x === 300 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
+  }
+};
+// ---- still mockups of the upright play screen (720 x 1280), drawn in code ---------------
+const VIEW = new Image(); VIEW.src = I('art_a');
+const FONT = "'Segoe UI',system-ui,sans-serif";
+const SKINS = {
+  cloth: { deck: '#1F3B33', panel: '#152A25', ink: '#F2EFE6', mute: '#a9bdb3', btn: '#D9AE52', btnInk: '#1A1408', you: '#F0906E' },
+  stone: { deck: '#C08A4E', panel: '#DDB07A', ink: '#24160A', mute: '#4a3018', btn: '#DDB07A', btnInk: '#24160A', you: '#7A2415' },
+  bay:   { deck: '#2A2522', panel: '#1c1917', ink: '#F4F1EA', mute: '#c9c2b6', btn: '#2A2522', btnInk: '#E3AE45', you: '#E3AE45' }
+};
+const WALKED = ['5,5', '4,5', '6,5', '5,4', '5,6', '4,4', '6,4', '4,6', '6,6', '5,3', '5,2', '4,2', '3,2', '3,3', '3,4', '7,5', '8,5', '8,4', '8,3', '9,3', '5,7', '5,8', '6,8', '7,8'];
+const OPEN = ['2,4', '9,2', '7,9'];
+function glyph(g, kind, cx, cy, s, col) {
+  g.save(); g.translate(cx, cy); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = s * 0.16; g.lineCap = 'round'; g.lineJoin = 'round';
+  const tri = r => { g.rotate(r); g.beginPath(); g.moveTo(0, -s * 0.55); g.lineTo(s * 0.5, s * 0.4); g.lineTo(-s * 0.5, s * 0.4); g.closePath(); g.fill(); };
+  if (kind === 'up') tri(0); else if (kind === 'down') tri(Math.PI); else if (kind === 'left') tri(-Math.PI / 2); else if (kind === 'right') tri(Math.PI / 2);
+  else { const d = kind === 'tl' ? -1 : 1; g.scale(d, 1); g.beginPath(); g.arc(0, s * 0.1, s * 0.42, Math.PI * 0.9, Math.PI * 1.95); g.stroke(); g.beginPath(); g.moveTo(s * 0.62, s * 0.2); g.lineTo(s * 0.18, s * 0.0); g.lineTo(s * 0.62, -s * 0.28); g.closePath(); g.fill(); }
+  g.restore();
+}
+function button(g, S, skin, x, y, w, h, round) {
+  if (skin === 'cloth') { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.roundRect(x + 2, y + 5, w, h, round ? Math.min(w, h) / 2 : 22); g.fill(); g.fillStyle = S.btn; g.beginPath(); g.roundRect(x, y, w, h, round ? Math.min(w, h) / 2 : 22); g.fill(); g.strokeStyle = 'rgba(255,240,200,.5)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x + 5, y + 5, w - 10, h - 10, round ? Math.min(w, h) / 2 : 18); g.stroke(); }
+  else if (skin === 'stone') { g.fillStyle = '#5E3B1E'; g.fillRect(x, y, w, h); g.fillStyle = S.btn; g.fillRect(x + 5, y + 6, w - 5, h - 6); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + 5, y + h - 3, w - 5, 3); }
+  else { g.fillStyle = S.btn; g.fillRect(x, y, w, h); g.strokeStyle = '#F4F1EA'; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, w - 4, h - 4); }
+}
+function drawMap(g, S, skin, x, y, s) {
+  const c = s / 11;
+  if (skin === 'stone') { g.fillStyle = '#5E3B1E'; g.fillRect(x, y, s, s); g.fillStyle = '#d1a066'; g.fillRect(x + 5, y + 6, s - 5, s - 6); }
+  else { g.fillStyle = S.panel; g.fillRect(x, y, s, s); if (skin === 'bay') { g.strokeStyle = '#F4F1EA'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, s - 2, s - 2); } }
+  if (skin === 'cloth') { g.strokeStyle = 'rgba(242,239,230,.13)'; g.lineWidth = 1; for (let i = 0; i <= 11; i++) { g.beginPath(); g.moveTo(x + i * c, y); g.lineTo(x + i * c, y + s); g.moveTo(x, y + i * c); g.lineTo(x + s, y + i * c); g.stroke(); } }
+  for (const k of WALKED) { const [cx, cy] = k.split(',').map(Number), px = x + cx * c, py = y + cy * c;
+    if (skin === 'cloth') { g.fillStyle = 'rgba(242,239,230,.22)'; g.fillRect(px + 1, py + 1, c - 2, c - 2); g.strokeStyle = 'rgba(242,239,230,.85)'; g.lineWidth = 1.5; g.strokeRect(px + 1, py + 1, c - 2, c - 2); }
+    else if (skin === 'stone') { g.fillStyle = '#f0d3a2'; g.fillRect(px + 1, py + 1, c - 2, c - 2); g.fillStyle = 'rgba(94,59,30,.5)'; g.fillRect(px + 1, py + 1, c - 2, 2); }
+    else { g.fillStyle = '#8A3A22'; g.fillRect(px + 1, py + 1, c - 2, c - 2); } }
+  g.setLineDash([5, 4]); g.strokeStyle = skin === 'stone' ? '#7A2415' : skin === 'bay' ? '#E3AE45' : '#D9AE52'; g.lineWidth = 2.5;
+  for (const k of OPEN) { const [cx, cy] = k.split(',').map(Number); g.strokeRect(x + cx * c + 3, y + cy * c + 3, c - 6, c - 6); }
+  g.setLineDash([]);
+  g.fillStyle = S.you; g.beginPath(); g.moveTo(x + 5.5 * c, y + 5.1 * c); g.lineTo(x + 5.9 * c, y + 5.9 * c); g.lineTo(x + 5.1 * c, y + 5.9 * c); g.closePath(); g.fill();
+}
+function keys(g, S, x, y, vertical) {
+  g.strokeStyle = S.ink; g.fillStyle = S.ink; g.lineWidth = 4;
+  const at = i => vertical ? [x + 32, y + 32 + i * 76] : [x + 32 + i * 76, y + 32];
+  let [a, b] = at(0); g.beginPath(); g.arc(a, b, 18, 0, 7); g.stroke();
+  [a, b] = at(1); g.strokeRect(a - 17, b - 17, 34, 34);
+  [a, b] = at(2); g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 21, th = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(a + Math.cos(th) * r, b + Math.sin(th) * r); } g.closePath(); g.stroke();
+  [a, b] = at(3); g.setLineDash([6, 5]); g.beginPath(); g.roundRect(a - 30, b - 30, 60, 60, 10); g.stroke(); g.setLineDash([]);
+}
+function drawPlay(g, skin, ctl, cropTop, arc) {
+  const S = SKINS[skin];
+  g.save(); g.translate(0, -cropTop);
+  if (VIEW.complete && VIEW.naturalWidth) g.drawImage(VIEW, 0, 0, 720, 720); else { g.fillStyle = '#c08a4e'; g.fillRect(0, 0, 720, 720); }
+  if (ctl === 'swipe') {
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 720, 720);
+    glyph(g, 'up', 360, 430, 86, 'rgba(255,255,255,.85)'); glyph(g, 'left', 190, 560, 70, 'rgba(255,255,255,.85)'); glyph(g, 'right', 530, 560, 70, 'rgba(255,255,255,.85)');
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 8; [[360, 480, 360, 640], [245, 560, 330, 560], [390, 560, 475, 560]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); });
+    g.lineWidth = 6; g.setLineDash([10, 8]); g.beginPath(); g.arc(82, 283, 52, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.font = `600 24px ${FONT}`; g.fillText('tap to use', 150, 292);
+  } else { g.fillStyle = 'rgba(18,35,31,.82)'; g.beginPath(); g.roundRect(240, 652, 240, 50, 14); g.fill(); g.fillStyle = '#F2EFE6'; g.font = `600 26px ${FONT}`; g.textAlign = 'center'; g.fillText('Tap the key', 360, 686); g.textAlign = 'left'; }
+  // the deck
+  g.fillStyle = S.deck; g.fillRect(0, 720, 720, 560);
+  if (skin === 'cloth') { g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1; for (let y = 722; y < 1280; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(720, y); g.stroke(); } for (let x = 2; x < 720; x += 4) { g.beginPath(); g.moveTo(x, 720); g.lineTo(x, 1280); g.stroke(); }
+    g.strokeStyle = 'rgba(242,239,230,.10)'; g.lineWidth = 2; for (let x = 0; x <= 720; x += 60) { g.beginPath(); g.moveTo(x, 720); g.lineTo(x, 1280); g.stroke(); } for (let y = 720; y <= 1280; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(720, y); g.stroke(); }
+    g.fillStyle = '#B5432E'; g.fillRect(0, 718, 720, 6); }
+  if (skin === 'stone') { g.fillStyle = 'rgba(94,59,30,.45)'; g.fillRect(0, 720, 720, 8); g.strokeStyle = 'rgba(94,59,30,.22)'; g.lineWidth = 2; for (let y = 800; y < 1280; y += 96) { g.beginPath(); g.moveTo(0, y); g.lineTo(720, y); g.stroke(); } }
+  if (skin === 'bay') { g.fillStyle = '#8A3A22'; g.fillRect(0, 720, 720, 12); g.fillRect(0, 1210, 720, 70); g.fillStyle = '#F4F1EA'; for (let x = 24; x < 720; x += 58) { g.beginPath(); g.moveTo(x, 1262); g.lineTo(x + 22, 1228); g.lineTo(x + 34, 1228); g.lineTo(x + 12, 1262); g.closePath(); g.fill(); } }
+  const big = ctl === 'swipe', ms = big ? 448 : 328;
+  drawMap(g, S, skin, 16, 736, ms);
+  g.fillStyle = S.ink; g.font = `600 24px ${FONT}`; g.fillText('Floor 1    62%    3 open', 16, 736 + ms + 34);
+  if (!big) { g.fillStyle = S.mute; g.font = `400 21px ${FONT}`; g.strokeStyle = S.mute; g.lineWidth = 3; g.beginPath(); g.arc(28, 1140, 9, 0, 7); g.stroke(); g.fillText('Nearest: round door, 4 steps', 48, 1147); }
+  if (big) { keys(g, S, 560, 744, true); g.fillStyle = S.mute; g.font = `400 20px ${FONT}`; g.fillText('keys and', 520, 1070); g.fillText('carry slot', 520, 1096); }
+  else {
+    keys(g, S, 392, 736, false);
+    button(g, S, skin, 376, 852, 328, 112, false); g.fillStyle = S.btnInk; g.font = `700 44px ${FONT}`; g.textAlign = 'center'; g.fillText('Open', 540, 924); g.textAlign = 'left';
+    if (ctl === 'pad') { const names = ['tl', 'up', 'tr', 'left', 'down', 'right'];
+      for (let i = 0; i < 6; i++) { const bx = 376 + (i % 3) * 112, by = 980 + Math.floor(i / 3) * 112; button(g, S, skin, bx, by, 104, 104, skin === 'cloth'); glyph(g, names[i], bx + 52, by + 52, 46, S.btnInk); } }
+    if (ctl === 'stick') { g.fillStyle = skin === 'cloth' ? 'rgba(242,239,230,.12)' : 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(540, 1092, 104, 0, 7); g.fill(); g.strokeStyle = S.ink; g.lineWidth = 3; g.beginPath(); g.arc(540, 1092, 104, 0, 7); g.stroke();
+      glyph(g, 'up', 540, 1014, 28, S.ink); glyph(g, 'tl', 462, 1092, 28, S.ink); glyph(g, 'tr', 618, 1092, 28, S.ink);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(542, 1098, 40, 0, 7); g.fill(); g.fillStyle = S.btn; g.beginPath(); g.arc(540, 1092, 40, 0, 7); g.fill(); }
+  }
+  if (arc) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 4; g.setLineDash([14, 10]); g.beginPath(); g.arc(720, 1280, 420, Math.PI, Math.PI * 1.5); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(18,35,31,.9)'; g.beginPath(); g.roundRect(150, 1232, 132, 34, 8); g.fill(); g.fillStyle = '#fff'; g.font = `600 20px ${FONT}`; g.fillText('thumb reach', 160, 1256); }
+  g.restore();
+}
+const STILLS = {
+  skin_cloth: { w: 720, h: 720, draw: g => drawPlay(g, 'cloth', 'pad', 560, false) },
+  skin_stone: { w: 720, h: 720, draw: g => drawPlay(g, 'stone', 'pad', 560, false) },
+  skin_bay:   { w: 720, h: 720, draw: g => drawPlay(g, 'bay', 'pad', 560, false) },
+  ctl_pad:    { w: 720, h: 1080, draw: g => drawPlay(g, 'cloth', 'pad', 200, true) },
+  ctl_swipe:  { w: 720, h: 1080, draw: g => drawPlay(g, 'cloth', 'swipe', 200, true) },
+  ctl_stick:  { w: 720, h: 1080, draw: g => drawPlay(g, 'cloth', 'stick', 200, true) }
+};
+const DECISION = {
+  title: "N17 Paid in Kind: look and sound",
+  intro: "Pick how Paid in Kind looks and sounds. You took the recommended picks in chat: a first person step crawler with the monsters taken out, set in an old toll keep, where every find pays. Look first, then sound and feel, then the name and the next area. One pick per question. Your picks go into the brief, and then the brief waits on your yes before 0.1.",
+  note: "Pictures are sketches made with Gemini (fast model). The ones you pick get made properly in the game's art style. The start screens, the skins and the phone controls are drawn in code, and the start screens move. The sound reels play one walk: a menu click, three steps, a key taken, a key turned and a door, a lever, a gate rising, a find and two paids. They are stand-ins made in code. All six music tracks are Kevin MacLeod (incompetech.com, CC BY 4.0) from the Patch.gg library, and no other game of yours uses them. Each plays its first 75 seconds. I chose the six from the library's own notes on each track, because I cannot hear them. Marked (now): what you picked in chat or what the plan says today. After you paste your picks I write them into the N17 plan, brief and backlog.",
+  label: "N17 Paid in Kind look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10). Each card shows it big, on a home screen and tiny.",
+      options: [
+        { title: "The ring and one key", rec: true, media: {img: I('icon_a')}, meta: ["An iron ring of empty hooks with one brass key, on sandstone orange", "The pitch in one object: forty hooks and one key. Reads at tiny size. Sketch"] },
+        { title: "The goat through the ring", media: {img: I('icon_b')}, meta: ["Receipt the goat pokes her head through the ring and chews", "The lively pick. No icon on your Shelf has a goat. Sketch"] },
+        { title: "One brass paid", media: {img: I('icon_c')}, meta: ["A brass token stamped with an open hand, on wool green", "The plain pick. Says tokens more than keys. Sketch"] } ] },
+    { id: "world", name: "The place", sub: "You picked the toll keep in chat. The two other worlds sit beside it so you can judge by eye. The play is the same in all three. Only the nouns change.",
+      options: [
+        { title: "The toll keep (now)", rec: true, media: {img: I('world_a')}, meta: ["Warm sandstone floors under daylight wells. 300 years of tolls behind locked doors", "You said dungeon. Every lock, lever and false wall is at home here. Sketch"] },
+        { title: "Delgado's storage building", media: {img: I('world_b')}, meta: ["You bought an old storage building. Go and find out what is in it", "Finds are toy vehicles under dust covers. Close to another idea on your list. May not feel like a dungeon. Sketch"] },
+        { title: "The Colonial playhouse", media: {img: I('world_c')}, meta: ["Backstage in show week. The dungeon is scenery and the dragon is a costume", "The furthest from your other games. The loosest fit to what you asked for. Sketch"] } ] },
+    { id: "hero", name: "The picture of you", sub: "You are never seen in play. The icon, the start screen and the Shelf card still need a picture of you (G8.6).",
+      options: [
+        { title: "The hands and the ring", rec: true, media: {img: I('hero_a')}, meta: ["Two hands, striped wool cuffs and chalk on the fingers. No face ever", "The game is first person, so this is what you see. Nothing to judge but hands. Sketch"] },
+        { title: "The Third in full", media: {img: I('hero_b')}, meta: ["A tall woman of about sixty: a gray plait, a green felt cape and the ring over one shoulder", "A face for the card. She never appears in play. Sketch"] },
+        { title: "The counting piece", media: {img: I('hero_c')}, meta: ["A small brass piece with a ring through its head. Also your mark on the map", "The cheapest: one model. Can read as a board game. Sketch"] } ] },
+    { id: "people", name: "The people in the hall", sub: "Marit at the kitchen hatch and Receipt the goat. Everyone in the hall stands or sits. Nobody walks. Each card shows the same two, made a different way.",
+      options: [
+        { title: "Carved wood", rec: true, media: {img: I('people_a')}, meta: ["Turned and painted wooden figures with dot eyes", "A carved figure looks right standing still, and nobody here walks. Simple faces. Sketch"] },
+        { title: "Soft clay", media: {img: I('people_b')}, meta: ["Clay figures with full, friendly faces", "The warmest faces. A clay figure that never moves can look frozen. Sketch"] },
+        { title: "Felted wool", media: {img: I('people_c')}, meta: ["Felt dolls with bead eyes and yarn hair", "Ties to the counting cloth. Fuzzy wool is hard to make as a 3D model. Sketch"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one slow move (G5.21). All three are midday. No other game of yours uses them.",
+      options: [
+        { title: "Receipt on the table", rec: true, media: {draw: 'hall'}, meta: ["The hall at midday from a seat. The goat turns her head to look at you, chews and looks away", "The hall is home, and the five windows show the finds in your save. Ambient: dust in the light, steam at the hatch and mules on the road. Sketch"] },
+        { title: "The ring on its nail", media: {draw: 'ring'}, meta: ["Close on the hall wall. The ring swings once, slowly, on a draft from the stair", "The pitch in one object. Ambient: onion strings sway. Sketch"] },
+        { title: "Midday at the top", media: {draw: 'pass'}, meta: ["The keep from outside. Rain on one side and clear sky on the other. Nine mules cross under the gate", "Shows the two sides and who uses the road. Not the inside you play in. Sketch"] } ] },
+    { id: "colors", name: "The skin: menu and page colors", sub: "The deck under the view, the Menu, the talk box and the colors of the game page (G1.13). Each card shows the bottom of the upright play screen.",
+      options: [
+        { title: "The counting cloth", rec: true, media: {still: 'skin_cloth'}, meta: ["Dark green wool ruled in chalk squares, with brass counters for buttons", "The treasurer counted tolls on a cloth like this, so the map belongs on it. The green sets the warm view apart. Sketch"] },
+        { title: "Cut in the stone", media: {still: 'skin_stone'}, meta: ["Honey sandstone with sunk buttons and cut marks", "The safe pick: the closest to any stone dungeon game. The deck is the color of the walls, so the view stands out less. Sketch"] },
+        { title: "Bay marks", media: {still: 'skin_bay'}, meta: ["Soot black boards, a red ochre band, limewash lines and yellow arrows", "A storehouse paints its bays. The boldest. Flat paint may read as plain. Sketch"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Fredericka the Great", rec: true, media: {font: "Fredericka the Great", weight: 400}, meta: ["Letters that look chalked on a board", "Fits the chalk on the cloth. Its fine hatching may fill in when small"] },
+        { title: "Inknut Antiqua Bold", media: {font: "Inknut Antiqua", weight: 700}, meta: ["Heavy wedge serifs that look cut in stone", "Reads at any size. The most serious"] },
+        { title: "Germania One", media: {font: "Germania One", weight: 400}, meta: ["One sturdy weight, like a painted storehouse sign", "The plainest. Close to a sign painter's hand"] } ] },
+    { id: "art", name: "Art direction", sub: "How everything in the game is made (G8.6). Each card shows the same moment: a key in a niche, a bar gate and a strongbox you can see and not yet reach.",
+      options: [
+        { title: "Clean toy render (now)", rec: true, media: {img: I('art_a')}, meta: ["Smooth, rounded toy shapes with painted walls and soft daylight", "The safe pick: six of your games use toy render and the model tools are proven. Things read at arm's length on a phone. Sketch"] },
+        { title: "Ink and wash", media: {img: I('art_b')}, meta: ["Brown ink lines and loose watercolor, like a drawing in the treasurer's ledger", "No game on your Shelf looks like it. Hard to keep 3D models matching a drawn line. Sketch"] },
+        { title: "Painted gouache", media: {img: I('art_c')}, meta: ["Thick brush strokes and soft edges, like a storybook", "The richest walls. Every model needs a hand painted surface to match. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Sketches until real screenshots exist.",
+      options: [
+        { title: "Seen and not yet reached", rec: true, media: {img: I('shelf_1')}, meta: ["From your own eyes: a red wax cheese behind bars and a locked door beside it", "The pull of the whole game in one shot. Sketch"] },
+        { title: "The hall filling up", media: {img: I('shelf_2')}, meta: ["The hall with finds in its windows, Tovi on the block and Receipt on the table", "Shows where finds go. Looks like a diorama, not the view you play in. Sketch"] },
+        { title: "All 25 finds", media: {img: I('shelf_3')}, meta: ["Every find laid out in rows on the cloth, with chalk ticks by the ones found", "Says collect. Shows no place and no walking. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). Warm and unhurried, with plucked strings.",
+      options: [
+        { title: "Midnight Tale", rec: true, media: {audio: A('midnight_tale')}, meta: ["Guitar and lute, about 73 beats a minute", "A tale told by a tavern fire. Fits the hall"] },
+        { title: "Suonatore di Liuto", media: {audio: A('suonatore_di_liuto')}, meta: ["One lute alone, about 70 beats a minute", "The plainest and the oldest sounding"] },
+        { title: "Clear Air", media: {audio: A('clear_air')}, meta: ["Two guitars and a soft piano, about 68 beats a minute", "The brightest. The least old world"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays while you walk the floors. It must sit under footsteps and differ from the start screen music.",
+      options: [
+        { title: "Teller of the Tales", rec: true, media: {audio: A('teller_of_the_tales')}, meta: ["A quiet duet for lute and guitar", "The subtlest. Leaves room for footsteps and keys"] },
+        { title: "Industrious Ferret", media: {audio: A('industrious_ferret')}, meta: ["Lute, strings and light percussion. A bouncy, busy walk", "The most life. May tire over a long session"] },
+        { title: "Cherry Blossom", media: {audio: A('cherry_blossom')}, meta: ["Soft marimbas and shakers", "The calmest pulse. The furthest from a stone keep"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of a walk (G5.28). Each reel plays the same walk in that style: click, three steps, key, door, lever, gate, find and two paids.",
+      options: [
+        { title: "Stone and brass", rec: true, media: {audio: A('sfx_stone')}, meta: ["Soft footfalls with a room echo, brass key jingles, iron clanks and a small bell for a find", "Matches what you see: stone, iron and brass. Stand-in"] },
+        { title: "Wood and wool", media: {audio: A('sfx_wood')}, meta: ["Dull thumps, wooden clacks and a thumb piano for a find", "The softest. Easy on the ear over a long session. Stand-in"] },
+        { title: "Toy box", media: {audio: A('sfx_toy')}, meta: ["Pops, blips and a music box", "The most playful. The least like the place. Stand-in"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "Nothing can hurt you and nothing is ever lost. So the only cost is time spent stuck. This sets when help shows up.",
+      options: [
+        { title: "Help waits for you (now)", rec: true, meta: ["After 90 seconds with no progress the Nudge button pulses. After two minutes Do it for me shows", "From the plan. You get time to solve it first"] },
+        { title: "Help only when you ask", meta: ["Nudge and Do it for me sit in the Menu and never pulse", "For players who hate being told. Easier to stay stuck"] },
+        { title: "Help straight away", meta: ["The map always draws a line to the next thing to do", "The calmest. It can turn the floors into a walk along a line"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. You agreed to the step pad in chat. Xbox and keyboard stay standard (G5.8): the D-pad or the stick to step and turn, LB and RB to side step, A to use and Y for the map.",
+      options: [
+        { title: "Step pad and Use (now)", rec: true, media: {still: 'ctl_pad'}, meta: ["Six buttons and one big Use button under your right thumb. Swipes on the view work too", "One press is one square, with no guessing. One thumb plays it upright. Sketch"] },
+        { title: "Swipe the view", media: {still: 'ctl_swipe'}, meta: ["No pad. Swipe up to step, swipe sideways to turn and tap a thing to use it. The map takes the space", "Nothing to find with your thumb. Upright, the view is out of one hand's reach. Sketch"] },
+        { title: "One stick", media: {still: 'ctl_stick'}, meta: ["Push a stick up to step and flick it sideways to turn. Use sits above it", "The studio standard. A slanted push can turn you by mistake. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "A stone keep full of locks. Nothing in it bites.", rec: true, meta: ["Says the place and the calm"] },
+        { title: "Forty hooks, one key and three hundred years of tolls.", meta: ["The story. A hook"] },
+        { title: "Everyone who crossed left one thing. Go and find it all.", meta: ["Says what you collect"] },
+        { title: "Walk down, turn keys and fill the windows.", meta: ["Says how you play"] } ] },
+    { id: "name", name: "Game name", sub: "You picked Paid in Kind in chat. It was clear on Steam's and Google Play's own search on 2026-12-20. One near name sits on itch.io: Paying In Kind. A full check runs before the first public release (G4.8). The title font cards show this name.",
+      options: [
+        { title: "Paid in Kind (now)", rec: true, meta: ["A toll in goods is paid in kind, and the place is kind", "The phrase is also a finance term, so a web search is noisy"] },
+        { title: "Counted Twice", meta: ["The treasurer counted every toll twice. You are the third count", "Clear on every store checked. Harder to search for"] },
+        { title: "Forty Keys, No List", meta: ["The ring has forty hooks and nobody wrote a list", "A near name on Steam: 49 Keys"] } ] },
+    { id: "next", name: "After Twice's four floors", sub: "The next area once you say the first area feels right (G4.13). It reuses the first area's code and art rules.",
+      options: [
+        { title: "The Wet Wall", rec: true, meta: ["The side of the pit that takes the rain. Sluice gates open doors and the tolls sit wrapped in oilcloth", "One new piece, water, and you keep going down"] },
+        { title: "His", meta: ["The four floors of the treasurer before Twice. He trusted weights more than keys", "The cheapest to build. The most like the first area"] },
+        { title: "The Gate", meta: ["Up, not down: the gate tower where the paids were stamped, with wind and a view down both sides", "The biggest change of air. It breaks the pull of going deeper"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;e.onclick=()=>window.open(md.img,'_blank');c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.style.fontWeight=md.weight||400;e.textContent=NAME;const s=document.createElement('small');s.textContent=o.title;e.appendChild(s);c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.still&&STILLS[md.still]){const s=STILLS[md.still],e=document.createElement('canvas');e.className='still';e.width=s.w;e.height=s.h;e.dataset.still=md.still;e.title=o.title;
+      e.onclick=()=>{try{e.toBlob(b=>window.open(URL.createObjectURL(b),'_blank'))}catch(err){}};c.appendChild(e)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]=Object.assign(picks[q.id]||{},{q:q.name,o:o.title});draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+function stills(){document.querySelectorAll('canvas[data-still]').forEach(c=>{const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);STILLS[c.dataset.still].draw(g)})}
+stills();VIEW.onload=stills;
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
