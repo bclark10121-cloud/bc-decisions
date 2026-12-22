@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.5.0: levels and skills</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const IM={};['bg.jpg','h_idle.webp','h_throw.webp','h_heavy.webp','grazer.webp','shot.webp','through.webp','potion_health.webp','potion_mana.webp'].forEach(n=>{const i=new Image();i.src='img/'+n;IM[n.split('.')[0]]=i});
+const INK='#1b1712',Z=0.667,ok=i=>i&&i.complete&&i.naturalWidth;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+function bg(g){if(ok(IM.bg))g.drawImage(IM.bg,0,0,480,270);else{g.fillStyle='#5f8f3a';g.fillRect(0,0,480,270)}}
+function sh(g,x,y,w){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,w,w*.42,0,0,7);g.fill()}
+function her(g,x,y,n,f){sh(g,x,y,17);const i=IM['h_'+n];if(ok(i))g.drawImage(i,f*224,0,224,184,x-112*Z,y-126*Z,224*Z,184*Z)}
+function toad(g,x,y,hop,flash,al){g.save();g.globalAlpha=al==null?1:al;sh(g,x,y,24);const i=IM.grazer,p=hop>.15?1:0,dy=hop*9;
+ if(ok(i)){if(flash)g.filter='brightness(3) saturate(0)';g.drawImage(i,p*112,4*104,112,104,x-56*Z,y-80*Z-dy,112*Z,104*Z)}g.restore()}
+function line(g,pts,c,w){g.lineCap='round';g.lineJoin='round';for(const [cc,ww] of [[INK,w+4],[c,w]]){g.strokeStyle=cc;g.lineWidth=ww;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}}
+function arrow(g,x,y,a){g.save();g.translate(x,y);g.rotate(a);line(g,[[-24,0],[20,0]],'#d9c08c',4);g.fillStyle='#b8521f';g.strokeStyle=INK;g.lineWidth=2;g.fillRect(-28,-5,12,10);g.strokeRect(-28,-5,12,10);g.fillStyle='#8a939b';g.beginPath();g.moveTo(30,0);g.lineTo(17,-6);g.lineTo(17,6);g.closePath();g.fill();g.stroke();g.restore()}
+function stars(g,x,y,t){for(let i=0;i<3;i++){const a=t*5+i*2.1;g.fillStyle='#ffe38a';g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.arc(x+Math.cos(a)*15,y-50+Math.sin(a)*5,3.5,0,7);g.fill();g.stroke()}}
+const AT=[92,92],T0=[[300,150],[372,170],[276,196],[352,226],[414,214]];
+const act=(t,s,n,c,fps)=>{const f=Math.floor((t-s)*fps);return f>=0&&f<c?[n,f]:null};
+const pose=(g,t,...a)=>{const p=a.find(x=>x);p?her(g,...AT,...p):her(g,...AT,'idle',Math.floor(t*4)%6)};
+const hop=(t,i)=>Math.max(0,Math.sin(t*5+i*1.7));
+const SCENES={
+ bola(g,T){const t=T%6;bg(g);const hit=1.15,c=[335,196],al=t>4.9?1-ease((t-4.9)/.5):1,b=t>5.4;
+  const k=ease((t-hit)/.6),tied=[0,2,3],off={0:[-16,-15],2:[-22,12],3:[16,8]};
+  const ps=T0.map((p,i)=>tied.includes(i)?[mix(p[0],c[0]+off[i][0],k),mix(p[1],c[1]+off[i][1],k)]:p);
+  if(!b)ps.map((p,i)=>[p,i]).sort((a,z)=>a[0][1]-z[0][1]).forEach(([p,i])=>{const td=tied.includes(i),dead=td&&t>3.6;toad(g,p[0],p[1],td&&t>hit?0:hop(t,i),td&&t>3.35&&t<3.5,dead?Math.max(0,1-(t-3.6)*2.5):al)});
+  if(t>hit&&t<3.6){for(const [cc,w] of [[INK,7],['#d8bd6a',3]]){g.strokeStyle=cc;g.lineWidth=w;g.beginPath();g.ellipse(c[0]-7,c[1]-16,mix(62,44,k),mix(26,20,k),0,0,7);g.stroke()}}
+  pose(g,t,act(t,.35,'throw',8,14.5),act(t,2.55,'heavy',9,12.9));
+  if(t>.65&&t<hit){const q=(t-.65)/(hit-.65),x=mix(118,c[0],q),y=mix(70,c[1]-20,q)-Math.sin(q*3.14)*24,a=t*22,r=17;line(g,[[x-Math.cos(a)*r,y-Math.sin(a)*r*.6],[x+Math.cos(a)*r,y+Math.sin(a)*r*.6]],'#d8bd6a',2);for(const s of[-1,1]){g.fillStyle='#7d8790';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.arc(x+s*Math.cos(a)*r,y+s*Math.sin(a)*r*.6,6.5,0,7);g.fill();g.stroke()}}
+  if(t>3&&t<3.75){const q=(t-3)/.6;arrow(g,mix(118,440,q),mix(70,236,q),Math.atan2(166,322))}},
+ herd(g,T){const t=T%6;bg(g);const s=1.1,ang=[330,185];
+  const beast=(x,y,f)=>{sh(g,x,y,27);const h=Math.abs(Math.sin(t*13+f))*6;y-=h;g.strokeStyle=INK;g.lineWidth=2.5;for(const d of[-14,-6,8,15]){line(g,[[x+d,y-12],[x+d+Math.sin(t*13+f+d)*6,y+h-1]],'#6b5643',3)}
+   g.fillStyle=f%2?'#efe2c6':'#a9744a';g.beginPath();g.ellipse(x,y-22,25,15,.1,0,7);g.fill();g.stroke();for(let i=0;i<5;i++){g.beginPath();g.arc(x-16+i*8,y-11,5,0,3.14);g.fill();g.stroke()}
+   g.beginPath();g.ellipse(x-23,y-39,6,13,-.25,0,7);g.fill();g.stroke();g.beginPath();g.ellipse(x-30,y-49,10,6.5,.15,0,7);g.fill();g.stroke();g.fillStyle='#b8521f';g.beginPath();g.arc(x-22,y-57,3.5,0,7);g.fill();g.stroke();g.fillStyle=INK;g.beginPath();g.arc(x-32,y-51,1.8,0,7);g.fill()};
+  const it=[];T0.forEach((p,i)=>{const w=s+.55+(p[1]>200?.25:0)+(414-p[0])*.0025,k=ease((t-w)/.5),d=i%2?1:-1;it.push([p[1]+k*d*20,()=>toad(g,p[0]-k*42,p[1]+k*d*24,t>w&&t<w+.4?1:t>w?0:hop(t,i),t>w&&t<w+.13,i<2&&t>w+.5?Math.max(0,1-(t-w-.5)*2):t>5.4?0:1)]);if(t>w+.3&&t<4.6&&i>1)it.push([999,()=>stars(g,p[0]-42,p[1]+d*24,t)])});
+  for(let f=0;f<4;f++){const q=(t-s-f*.16)/1.7;if(q>0&&q<1)it.push([mix(110,290,q)+f*14,()=>beast(mix(530,150,q)+(f%2)*34,mix(110,290,q)+f*14-12,f)])}
+  it.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());pose(g,t);
+  if(t>.3&&t<1.2)for(let i=0;i<3;i++){const r=((t-.3)*70+i*18)%60;g.strokeStyle='rgba(255,246,234,'+(1-r/60)+')';g.lineWidth=3;g.beginPath();g.arc(AT[0]+8,AT[1]-62,r,-.9,.9);g.stroke()}},
+ crack(g,T){const t=T%5;bg(g);const s=1.05,k=ease((t-s)/.35),near=[[190,120],[214,158],[168,166],[258,136],[250,190]];
+  near.map((p,i)=>[p,i]).sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,i])=>{const dx=p[0]-AT[0],dy=p[1]-AT[1],l=Math.hypot(dx,dy)||1;const q=[p[0]+dx/l*74*k,p[1]+dy/l*56*k];if(t<4.6){toad(g,q[0],q[1],t>s&&t<s+.35?1:t>s?0:hop(t,i),t>s&&t<s+.12);if(t>s+.35&&t<3.4)stars(g,q[0],q[1],t)}});
+  pose(g,t,act(t,.75,'heavy',9,12.9));
+  const q=(t-.95)/.32;if(q>0&&q<1.5){const a=mix(-.5,1.35,ease(q)),R=132,pt=[];for(let i=0;i<=12;i++){const u=i/12,b=a-(1-u)*.55*(1-u);pt.push([AT[0]+10+Math.cos(b)*R*u,AT[1]-34+Math.sin(b)*R*.72*u])}g.globalAlpha=q>1?Math.max(0,(1.5-q)*2):1;line(g,pt,'#d8bd6a',3.5);g.globalAlpha=1}
+  if(t>s&&t<s+.3){const r=(t-s)/.3;g.strokeStyle='rgba(255,246,234,'+(1-r)+')';g.lineWidth=6;g.beginPath();g.ellipse(AT[0]+10,AT[1]-20,150*r,105*r,0,-.5,1.45);g.stroke()}},
+ b_trig(g,T){bar(g,T,'trig')},b_hold(g,T){bar(g,T,'hold')},b_swap(g,T){bar(g,T,'swap')}
+};
+window.SCENES=SCENES;
+function txt(g,s,x,y,z,c,al){g.fillStyle=c||'#2b1d12';g.font='600 '+z+'px "Segoe UI",Arial,sans-serif';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function badge(g,s,x,y,c){const w=Math.max(26,s.length*9+14);g.fillStyle=c||'#a8471b';g.strokeStyle='#2b1d12';g.lineWidth=2;g.beginPath();g.roundRect(x-w/2,y-12,w,24,s.length==1?12:6);g.fill();g.stroke();txt(g,s,x,y+1,15,'#fff6ea')}
+function icon(g,n,x,y,r){if(n=='shot'||n=='through'){const i=IM[n];if(ok(i))g.drawImage(i,x-r*.75,y-r*.75,r*1.5,r*1.5)}
+ else if(n=='bola'){line(g,[[x-r*.5,y+r*.3],[x,y-r*.35],[x+r*.5,y+r*.3]],'#d8bd6a',3);for(const s of[-1,1]){g.fillStyle='#7d8790';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.arc(x+s*r*.5,y+r*.35,r*.2,0,7);g.fill();g.stroke()}}
+ else for(let i=-2;i<=2;i++){const a=-1.57+i*.38;line(g,[[x+Math.cos(a)*r*.05,y+r*.55+Math.sin(a)*r*.05],[x+Math.cos(a)*r*1.0,y+r*.55+Math.sin(a)*r*1.0]],'#d9c08c',2.5)}}
+function ring(g,n,x,y,r,on,b,c){g.fillStyle='#2b1d12';g.beginPath();g.arc(x,y,r+5,0,7);g.fill();g.fillStyle=on?'#ffb35c':'#a8471b';g.beginPath();g.arc(x,y,r+3,0,7);g.fill();g.fillStyle='#efe2c6';g.beginPath();g.arc(x,y,r-2,0,7);g.fill();g.strokeStyle='#2b1d12';g.lineWidth=2;g.stroke();icon(g,n,x,y,r);if(b)badge(g,b,x,y+r+4,c)}
+function bar(g,T,m){bg(g);g.fillStyle='rgba(20,14,8,.35)';g.fillRect(0,0,480,270);const s=Math.floor(T/1.3)%4;
+ g.fillStyle='#2b1d12';g.fillRect(16,64,448,112);g.fillStyle='#a8471b';g.fillRect(19,67,442,106);g.fillStyle='#e6d3b3';g.fillRect(24,72,432,96);
+ const X='#2f5fb0',A='#2f7a2f',B='#b0352a',Y='#b98a10';
+ const pot=(n,x)=>{g.fillStyle='#6a4c35';g.strokeStyle='#2b1d12';g.lineWidth=2;g.fillRect(x-20,92,40,48);g.strokeRect(x-20,92,40,48);if(ok(IM[n]))g.drawImage(IM[n],x-14,96,28,40)};
+ let head='',l1='',l2='';
+ if(m=='trig'){ring(g,'shot',62,112,30,s==0,'A',A);pot('potion_health',126);pot('potion_mana',172);badge(g,'Y',126,144,Y);badge(g,'B',172,144,B);ring(g,'through',246,112,30,s==1,'X',X);ring(g,'fan',326,112,30,s==2,'RT');ring(g,'bola',406,112,30,s==3,'LT');
+  head=['A: her shot','X: Through Shot','RT: Fan Shot','LT: Bola'][s];l1='Keys: right click, Q and R';l2='Touch: three small buttons round Attack'}
+ if(m=='hold'){const h=s>1;badge(g,'LT',50,96,h?'#e08a2a':null);txt(g,h?'held':'hold',50,122,14);
+  if(!h){ring(g,'shot',122,112,30,s==0,'A',A);ring(g,'through',206,112,30,s==1,'X',X);pot('potion_health',300);pot('potion_mana',360);badge(g,'Y',300,144,Y);badge(g,'B',360,144,B)}
+  else{ring(g,'fan',122,112,30,s==2,'A',A);ring(g,'bola',206,112,30,s==3,'X',X);for(const [q,c,x] of[['Y',Y,300],['B',B,384]]){g.setLineDash([5,5]);g.strokeStyle='#6b5643';g.lineWidth=3;g.beginPath();g.arc(x,112,30,0,7);g.stroke();g.setLineDash([]);badge(g,q,x,146,c)}}
+  head=['A: her shot','X: Through Shot','LT held, A: Fan Shot','LT held, X: Bola'][s];l1='Keys: 1 to 4 become skills, potions move to Z and C';l2='Touch: a small button swaps the set'}
+ if(m=='swap'){const n=['through','fan','bola','through'][s];ring(g,'shot',62,112,30,false,'A',A);pot('potion_health',136);pot('potion_mana',186);badge(g,'Y',136,144,Y);badge(g,'B',186,144,B);ring(g,n,280,112,34,true,'X',X);['through','fan','bola'].forEach((k,i)=>{g.globalAlpha=k==n?1:.45;ring(g,k,362+i*36,104,13,k==n);g.globalAlpha=1});badge(g,'RT',398,144);
+  head=['X: Through Shot','RT, then X: Fan Shot','RT, then X: Bola','RT, then X: Through Shot'][s];l1='Keys: right click shoots it, Q swaps';l2='Touch: one Skill button, a small one swaps'}
+ txt(g,head,240,36,22,'#fff6ea');txt(g,l1,240,204,17,'#fff6ea');txt(g,l2,240,232,17,'#fff6ea')}
+const DECISION = {
+  title: "Many at Once 0.5.0: levels and skills",
+  intro: "Beating grazers now gives XP. Each level gives points for four stats and one point for a skill tree. You picked those two rules on December 18. Five things are still open.",
+  note: "Comes in every case. A level bar on the bottom bar, a short glow and a note when you level up, and full health and mana on a new level. Each level gives 5 stat points and 1 skill point. The first area goes up to level 10, about two hours of play. The four stats: Strength (a little damage with any weapon, and staffs later), Agility (bow damage and draw speed), Vigor (health) and Spirit (mana). A skill takes up to 5 points and grows with each one. Through Shot stays yours from the start. The new bow skill is Fan Shot: five arrows in a fan. Old saves keep everything and start at level 1. Grazers get tougher as you level only through the zones that come in 0.6, never behind your back. The moving previews use the game's own herder and grazers with sketched effects. The tree pictures show the look, not the final skills or art.",
+  label: "Many at Once 0.5.0 skills picks",
+  questions: [
+    { id: "size", name: "What 0.5.0 holds", sub: "The plan has three branches: Bow, Staff and Herd. A staff is a close weapon, so it needs its own swings in eight directions, drawn from a new 3D model.",
+      options: [
+        { title: "Bow and Herd first, staffs in 0.5.1", meta: ["0.5.0: XP, stats, the tree, Fan Shot and the first Herd skill. The Staff branch shows on the tree as coming next", "You play levels and skills sooner, and the staff gets its own release and its own look at the art"], rec: true },
+        { title: "All three branches at once", meta: ["0.5.0 also brings herding staffs as drops, the staff swings and the first Staff skill", "The full plan in one go. It takes much longer and you see nothing until it is all done"] } ] },
+    { id: "herd", name: "The first Herd skill", sub: "It should help you deal with a pack. The other two stay on the list for later releases.",
+      options: [
+        { title: "Bola", meta: ["A weighted rope flies out, wraps up to three grazers and pulls them into one bunch for 2 seconds", "Bunch them, then send a Through Shot down the middle. The two skills feed each other"], media: {draw: "bola"}, rec: true },
+        { title: "Call the herd", meta: ["She whistles and four of the town's shaggy herd animals run through the pack, knocking grazers down", "The biggest show. It needs a new running animal, so more art and more time"], media: {draw: "herd"} },
+        { title: "Rope crack", meta: ["A long rope cracks in front of her. Every grazer close by is shoved back and stunned for a second", "A way out when the pack is on top of you. Less use from far away, where a bow wants to be"], media: {draw: "crack"} } ] },
+    { id: "tree", name: "How the skill tree looks", sub: "Its own screen, in the same adobe and rust as the bag. Points fill it from the bottom up.",
+      options: [
+        { title: "Knotted cords", meta: ["Three wool cords hang from a bar, one per branch. Each point you spend ties a bright knot", "You can count your points by the knots. Fits a herder's town"], media: {img: "img/tree_a.jpg"}, rec: true },
+        { title: "Woven cloth", meta: ["Each branch is a strip of cloth on the loom. Points weave the pattern in, and bare threads show what is left", "Matches the woven bands that already mark your gear"], media: {img: "img/tree_b.jpg"} },
+        { title: "Plain board", meta: ["Round pictures joined by lines, with five pips under each", "The clearest at a glance on a phone, and the quickest to make. The least of its own"], media: {img: "img/tree_c.jpg"} } ] },
+    { id: "buttons", name: "How you fire more than one skill", sub: "Today X, right click or the Skill button fires Through Shot. The previews show the controller. The triggers are free now, so your current buttons stay in the first and third options.",
+      options: [
+        { title: "One button each", meta: ["X, RT and LT each fire a skill. On keys: right click, Q and R", "Every skill is one press away in a fight. Room for three skills at a time"], media: {draw: "b_trig"}, rec: true },
+        { title: "Hold for a second set", meta: ["Hold LT and A, B, X and Y become four more skills", "Room for six skills later. Two presses at once in a fight, and the potion keys move"], media: {draw: "b_hold"} },
+        { title: "One skill button and a swap", meta: ["X fires the skill you have picked. RT picks the next one", "Closest to the oldest classics and simplest on a phone. Slower when you want two skills back to back"], media: {draw: "b_swap"} } ] },
+    { id: "undo", name: "Taking points back", sub: "You will want to try skills. This is what it costs to change your mind.",
+      options: [
+        { title: "Grandma Eusebia, for coins", meta: ["Talk to her in town. She gives back every point for coins, and the price grows with your level", "You can always fix a mistake, and coins get one more use"], rec: true },
+        { title: "Free in town", meta: ["Move points whenever you stand in town, at no cost", "The most room to play around. A choice weighs less"] },
+        { title: "Points stay spent", meta: ["No way back, as in the first games of this kind", "Every point counts. A bad pick means a new slot"] } ] } ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
