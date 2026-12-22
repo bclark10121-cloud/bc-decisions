@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N22: look and sound</title>
+<!-- Decision page (G0.16). New game look and sound page, sections from NEW_GAME_LOOK_AND_SOUND.md, APK icon first.
+     Everything the page needs ships in this folder: img/, audio/ and fonts/. It loads nothing from other sites. -->
+<style>
+@font-face{font-family:'Shrikhand';src:url(fonts/shrikhand-400.woff2) format('woff2')}
+@font-face{font-family:'Bowlby One SC';src:url(fonts/bowlby-one-sc-400.woff2) format('woff2')}
+@font-face{font-family:'Racing Sans One';src:url(fonts/racing-sans-one-400.woff2) format('woff2')}
+:root{--bg:#0f1c2c;--card:#18293d;--ink:#f1efe8;--mute:#a9b8c8;--acc:#f2b632}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:700 28px Georgia,serif;margin:0 0 6px}h2{font:700 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#26405c;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px 'Segoe UI',sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#26405c;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1a1408}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #26405c;border-radius:10px;padding:10px;font:14px 'Segoe UI',sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0a1420ee;border-top:1px solid #26405c;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1a1408}.spd.on{background:#3a5878;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px 'Segoe UI',sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:30px 10px;text-align:center;background:linear-gradient(#6fb8ea,#cfe6f2 44%,#2f7a43 45%,#2f7a43 52%,#d9742f 53%,#b85a22);color:#fff8e6;font-size:34px;line-height:1.1;text-shadow:0 3px 0 #5a1f14}
+.fontbox small{display:block;font:600 12px 'Segoe UI',sans-serif;color:#f1efe8;text-shadow:none;margin-top:10px}
+.mock{border-radius:10px;margin:6px 0;padding:14px 16px}.mock div{border-radius:9px;padding:7px 12px;margin:6px 0;font:600 14px 'Segoe UI',sans-serif}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const NAME = "Fastest of the Fair";
+const I = n => 'img/' + n + '.jpg', A = n => 'audio/' + n + '.mp3';
+// ---- moving start screen sketches (G5.21), drawn in code ----------------------------
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function grad(g, y0, y1, stops) { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([p, c]) => s.addColorStop(p, c)); return s; }
+const FLAGS = ['#e23b3b', '#ffd23f', '#2f7fd6', '#35a35a', '#f08a3c', '#ffffff'];
+function hills(g, w, y, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 20) g.lineTo(x, y - 10 - 9 * Math.sin(x * 0.021) - 6 * Math.sin(x * 0.05 + 1)); g.lineTo(w, y + 40); g.lineTo(0, y + 40); g.closePath(); g.fill(); }
+function tents(g, x0, y, n, dark) {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 46 + rnd(i) * 10, tw = 30 + rnd(i + 3) * 10, th = 14 + rnd(i + 5) * 6, c = dark || FLAGS[i % 4];
+    g.fillStyle = dark || '#fff6e0'; g.fillRect(x, y - 9, tw, 9);
+    g.fillStyle = c; g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + tw / 2, y - 9 - th); g.lineTo(x + tw + 3, y - 9); g.closePath(); g.fill();
+    if (!dark) { g.fillStyle = '#fff6e0'; g.beginPath(); g.moveTo(x + tw * 0.3, y - 9); g.lineTo(x + tw / 2, y - 9 - th); g.lineTo(x + tw * 0.5, y - 9); g.closePath(); g.fill(); }
+  }
+}
+function bunting(g, x0, y0, x1, y1, sag, n, t, glow) {
+  g.strokeStyle = glow ? '#3a2a40' : '#6b4a2a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
+  for (let i = 1; i < n; i++) {
+    const p = i / n, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p + sag * 4 * p * (1 - p);
+    if (glow) { const on = (Math.floor(t * 3) + i) % 3 === 0; g.fillStyle = on ? '#fff2b0' : '#c9963a'; g.beginPath(); g.arc(x, y + 2, on ? 2.4 : 1.6, 0, 7); g.fill(); }
+    else { const f = Math.sin(t * 3 + i) * 1.5; g.fillStyle = FLAGS[i % 5]; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.lineTo(x + f, y + 9); g.closePath(); g.fill(); }
+  }
+}
+function stand(g, x, y, w, h, t, roof, wood) {
+  g.fillStyle = wood; g.fillRect(x, y, w, h);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < w / 9 - 1; i++) {
+    const cx = x + 7 + i * 9 + (r % 2) * 4, cy = y + 8 + r * (h - 10) / 4 + Math.sin(t * 4 + i * 1.7 + r) * 1.2;
+    g.fillStyle = FLAGS[(i * 3 + r) % 5]; g.fillRect(cx - 3, cy, 6, 6); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(cx, cy - 2, 2.6, 0, 7); g.fill();
+  }
+  g.fillStyle = roof; g.beginPath(); g.moveTo(x - 8, y - 16); g.lineTo(x + w + 8, y - 22); g.lineTo(x + w + 8, y - 16); g.lineTo(x - 8, y - 10); g.closePath(); g.fill();
+  g.fillStyle = wood; for (let i = 0; i <= 4; i++) g.fillRect(x + i * (w - 3) / 4, y - 14, 3, 14);
+}
+function wheel(g, cx, cy, r, a, rim, cab, glow) {
+  g.strokeStyle = rim; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - r * 0.55, cy + r + 26); g.lineTo(cx, cy); g.lineTo(cx + r * 0.55, cy + r + 26); g.stroke();
+  g.lineWidth = 2.2; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r * 0.72, 0, 7); g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const b = a + i * Math.PI / 6, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r;
+    g.strokeStyle = rim; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+    if (glow) { g.fillStyle = '#fff2b0'; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
+    g.fillStyle = cab ? FLAGS[i % 5] : rim; g.beginPath(); g.roundRect(x - 6, y + 2, 12, 9, 3); g.fill();
+  }
+  g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+}
+function clay(g, w, h, y, a, b) { g.fillStyle = grad(g, y, h, [[0, a], [1, b]]); g.fillRect(0, y, w, h - y); g.fillStyle = 'rgba(255,255,255,.10)'; for (let i = 0; i < 30; i++) g.fillRect(rnd(i + 200) * w, y + 6 + rnd(i + 220) * (h - y - 8), 18 + rnd(i) * 30, 1.2); }
+function bales(g, w, y) { for (let x = -6; x < w; x += 34) { g.fillStyle = '#e8c85a'; g.beginPath(); g.roundRect(x, y - 11, 30, 12, 3); g.fill(); g.strokeStyle = '#b8932e'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 10, y - 11); g.lineTo(x + 10, y + 1); g.moveTo(x + 20, y - 11); g.lineTo(x + 20, y + 1); g.stroke(); } }
+function kart(g, x, y, col, hat, bob) {
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y + 9, 22, 4, 0, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); g.roundRect(x - 20, y - 6, 40, 12, 5); g.fill(); g.fillStyle = '#e9e9ee'; g.fillRect(x - 22, y + 2, 44, 3);
+  g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(x - 3, y - 14 + bob, 7, 0, 7); g.fill();
+  g.fillStyle = col; if (hat === 0) { g.beginPath(); g.arc(x - 3, y - 16 + bob, 7.5, 3.14, 6.29); g.fill(); g.fillRect(x - 5, y - 27 + bob, 4, 6); }
+  if (hat === 1) { g.fillRect(x - 14, y - 21 + bob, 22, 3); g.fillRect(x - 8, y - 26 + bob, 10, 6); }
+  if (hat === 2) { g.beginPath(); g.ellipse(x - 3, y - 25 + bob, 6, 8, 0, 0, 7); g.fill(); }
+  if (hat === 3) { g.fillRect(x - 7, y - 32 + bob, 8, 12); }
+  g.fillStyle = '#1b1b1f'; [x - 13, x + 13].forEach(wx => { g.beginPath(); g.arc(wx, y + 6, 6, 0, 7); g.fill(); }); g.fillStyle = '#c9c9d2'; [x - 13, x + 13].forEach(wx => { g.beginPath(); g.arc(wx, y + 6, 2.2, 0, 7); g.fill(); });
+}
+const SCENES = {
+  // A: opening morning. The Ferris wheel turns slowly behind the start arch.
+  wheel(g, t, w, h) {
+    g.fillStyle = grad(g, 0, 170, [[0, '#63b4ee'], [1, '#fdebc0']]); g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 3; k++) { const cx = ((t * 3 + k * 190) % (w + 160)) - 80, cy = 28 + k * 16; g.fillStyle = 'rgba(255,255,255,.9)'; [[0, 0, 26], [20, 3, 19], [-20, 4, 17]].forEach(([dx, dy, r]) => { g.beginPath(); g.ellipse(cx + dx, cy + dy, r, r * 0.5, 0, 0, 7); g.fill(); }); }
+    hills(g, w, 150, '#6fae5a'); wheel(g, 335, 104, 74, t * 0.22, '#d9dde6', true, false);
+    tents(g, 180, 172, 7); stand(g, 14, 128, 150, 44, t, '#a33b2c', '#8a5a34');
+    g.fillStyle = '#2f7a43'; g.fillRect(0, 172, w, 22); bales(g, w, 196); clay(g, w, h, 196, '#e0823a', '#b5571f');
+    g.fillStyle = '#7a4a2a'; g.fillRect(96, 92, 7, 110); g.fillRect(430, 92, 7, 110); g.fillStyle = '#c0392b'; g.beginPath(); g.roundRect(92, 82, 349, 20, 5); g.fill();
+    g.fillStyle = '#fff6e0'; for (let i = 0; i < 17; i++) if (i % 2) g.fillRect(96 + i * 20, 86, 20, 12);
+    bunting(g, 103, 104, 430, 104, 7, 22, t, false); bunting(g, 0, 60, 96, 92, 5, 8, t + 1, false);
+  },
+  // B: dusk. The puck climbs the high striker, bulb by bulb, and rings the bell.
+  striker(g, t, w, h) {
+    const L = 8, T = t % L, x = 240, y0 = 216, y1 = 52;
+    g.fillStyle = grad(g, 0, 190, [[0, '#231a4d'], [0.55, '#7c4a86'], [1, '#f39a55']]); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,250,235,${0.3 + 0.3 * Math.sin(t * 1.4 + i * 1.9)})`; g.fillRect(rnd(i) * w, rnd(i + 50) * 80, 1.5, 1.5); }
+    hills(g, w, 176, '#3d2f55'); wheel(g, 86, 120, 50, t * 0.18, '#58456e', false, true); tents(g, 290, 190, 4, '#43345c');
+    bunting(g, 0, 70, 230, 60, 8, 20, t, true); bunting(g, 250, 60, w, 78, 8, 20, t + 0.3, true);
+    g.fillStyle = '#3a2c3f'; g.fillRect(0, 190, w, 10); clay(g, w, h, 200, '#a85f38', '#5e3524');
+    g.fillStyle = '#b3202a'; g.beginPath(); g.roundRect(x - 13, y1, 26, y0 - y1, 6); g.fill(); g.fillStyle = '#fff1cf'; g.fillRect(x - 3, y1 + 8, 6, y0 - y1 - 16);
+    const p = T < 5 ? ease(T / 5) : T < 6.2 ? 1 : T < 7 ? 1 - ease((T - 6.2) / 0.8) : 0, py = y0 - 10 - p * (y0 - y1 - 22);
+    for (let i = 0; i < 8; i++) { const by = y0 - 16 - i * (y0 - y1 - 30) / 7, on = by >= py - 2 && p > 0.02; [x - 20, x + 20].forEach(bx => { g.fillStyle = on ? '#fff2b0' : '#6a4a3a'; g.beginPath(); g.arc(bx, by, on ? 4 : 3, 0, 7); g.fill(); if (on) { g.fillStyle = 'rgba(255,240,170,.25)'; g.beginPath(); g.arc(bx, by, 9, 0, 7); g.fill(); } }); }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(x - 7, py - 4, 14, 8, 3); g.fill();
+    g.fillStyle = '#e8c85a'; g.beginPath(); g.arc(x, y1 - 10, 11, 3.14, 6.29); g.fill(); g.fillRect(x - 13, y1 - 10, 26, 3);
+    if (T >= 5 && T < 6.6) for (let k = 0; k < 3; k++) { const q = (T - 5) / 1.6 + k * 0.18; if (q < 1) { g.strokeStyle = `rgba(255,242,176,${0.8 * (1 - q)})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y1 - 10, 14 + q * 70, 0, 7); g.stroke(); } }
+    g.fillStyle = '#5a3a2a'; g.fillRect(x - 30, y0, 60, 8);
+  },
+  // C: golden hour. Eight karts roll past the grandstand in a slow parade lap.
+  parade(g, t, w, h) {
+    g.fillStyle = grad(g, 0, 150, [[0, '#f6b25a'], [1, '#ffe6b0']]); g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,244,200,.9)'; g.beginPath(); g.arc(400, 52, 22, 0, 7); g.fill();
+    hills(g, w, 118, '#8fae5a'); wheel(g, 420, 96, 34, t * 0.2, '#e6dfcf', true, false);
+    stand(g, 30, 96, 340, 62, t, '#a33b2c', '#8a5a34'); bunting(g, 20, 70, 380, 66, 6, 26, t, false);
+    g.fillStyle = '#2f7a43'; g.fillRect(0, 158, w, 14); bales(g, w, 174); clay(g, w, h, 174, '#e0823a', '#b5571f');
+    const cols = ['#e23b3b', '#f08a3c', '#2f7fd6', '#ffd23f', '#8b4fd0', '#35a35a', '#e86aa8', '#2aa6a6'];
+    for (let i = 0; i < 8; i++) { const x = ((t * 22 + i * 82) % (w + 180)) - 90, y = 214 + (i % 2) * 22; kart(g, x, y, cols[i], i % 4, Math.sin(t * 5 + i) * 0.8); g.fillStyle = 'rgba(240,200,150,.5)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - 28 - k * 9, y + 6 - k * 2, 3 + k, 0, 7); g.fill(); } }
+  }
+};
+const DECISION = {
+  title: "N22: look and sound",
+  intro: "Pick how N22 looks and sounds. You picked the plan: a kart racer at a county fair. Eight karts, five short laps, prize bags full of fair things to fling and tickets that make you faster. Look first, then sound and feel, then the name and the next track. One pick per question. Your picks go into the brief, and then the brief waits on your yes before 0.1.",
+  note: "Pictures are sketches made with Gemini (fast model). The ones you pick get made properly in the game's art style. The start screens are moving sketches drawn in code. The sound effect reels play one race: a menu click, three start beeps and GO, the engine, a hop, a drift and its boost, three tickets, a prize bag and its roulette, a hit and the finish. They are stand-ins made in code. All six music tracks are by Kevin MacLeod (incompetech.com, CC BY 4.0) from the Patch.gg library, and no other game uses them. Each plays up to its first 75 seconds. Three are short loops. I picked them by the library's descriptions and could not listen, so trust your ears over my Recommended marks there. The library has few bright fair tunes. If none fits, say so in a notes box. Marked (now): what the plan says today. After you paste your picks I write them into the N22 plan, brief and backlog.",
+  label: "N22 look and sound picks",
+  questions: [
+    { id: "icon", name: "APK icon", sub: "The phone app icon. Also the game page and browser tab icon (G6.10). Each card shows it big, on a home screen and tiny.",
+      options: [
+        { title: "Kart and ribbon", rec: true, media: {img: I('icon_a')}, meta: ["A red kart mid hop in front of a blue prize ribbon", "Says racing and fair in one look. Sketch"] },
+        { title: "The blue ribbon", media: {img: I('icon_b')}, meta: ["A blue rosette with a steering wheel at its centre", "The cleanest at tiny size. Says prize more than race. Sketch"] },
+        { title: "The driver", media: {img: I('icon_c')}, meta: ["One grinning driver in a finned helmet, straight on", "A face is friendly. Does not say fair. Sketch"] } ] },
+    { id: "hero", name: "The karts", sub: "How every kart is built (G8.6). You see karts from behind all race, so the back must tell the eight drivers apart.",
+      options: [
+        { title: "Ride cars on a kart frame (now)", rec: true, media: {img: I('hero_a')}, meta: ["Each driver bolts a fair ride car onto the same go-kart: a rocket, a dodgem, a toy tractor", "Eight very different shapes from one frame. The most fair. Sketch"] },
+        { title: "Contest entry on the back", media: {img: I('hero_b')}, meta: ["Matching go-karts. Each carries its driver's contest entry: a cake, a rabbit hutch, a giant pumpkin", "The simplest to build. Karts differ only by color and cargo. Sketch"] },
+        { title: "Home built soapbox karts", media: {img: I('hero_c')}, meta: ["Karts made from an apple crate, a wash tub and an oil drum", "The most charm. Reads less like a fair. Sketch"] } ] },
+    { id: "pilot", name: "First driver built", sub: "One driver goes through the whole art path first, from picture to 3D model to the game. The other seven follow. This driver is also on the icon and the start screen.",
+      options: [
+        { title: "Bev", rec: true, meta: ["The demolition derby champ. Red, a finned helmet and a cut down derby wreck", "Heavy group. The boldest shape from behind"] },
+        { title: "Junie", meta: ["The mutton busting champ, age 9. Yellow, two stiff braids and a coin ride lamb", "Light group. The cutest"] },
+        { title: "Otis", meta: ["Grows giant pumpkins. Orange, a wide straw hat and a toy tractor with a pumpkin on the hitch", "Heavy group. The most county fair"] } ] },
+    { id: "scene", name: "Start screen scene", sub: "The scene behind the title and its one big slow move (G5.21). No other game uses these.",
+      options: [
+        { title: "The wheel at opening (now)", rec: true, media: {draw: 'wheel'}, meta: ["Opening morning. The Ferris wheel turns slowly behind the start arch", "Bright and calm. Shows the track you race on. Sketch"] },
+        { title: "Ring the bell", media: {draw: 'striker'}, meta: ["Dusk. The puck climbs the high striker bulb by bulb and rings the bell", "The game's own start lights. Darker than the game plays. Sketch"] },
+        { title: "The parade lap", media: {draw: 'parade'}, meta: ["Golden hour. Eight karts roll past the grandstand", "Shows the cast and says racing. The busiest. Sketch"] } ] },
+    { id: "colors", name: "Menu and page colors", sub: "Menu buttons, the race card, the result board and the colors of the game page (G1.13). The top row shows the focus color.",
+      options: [
+        { title: "Ribbon blue and popcorn", rec: true, media: {mock: {sky: '#7ec4f0', ground: '#d9742f', panel: '#1d3f8f', text: '#ffffff', focus: '#ffd23f', focusText: '#1a1408', ring: '#ffffff'}}, meta: ["Deep blue panels, popcorn yellow focus, white text", "The first prize ribbon. Strong contrast over orange clay"] },
+        { title: "Candy apple", media: {mock: {sky: '#7ec4f0', ground: '#d9742f', panel: '#a81f2a', text: '#ffffff', focus: '#fff1cf', focusText: '#5a1014', ring: '#ffd23f'}}, meta: ["Candy apple red panels, cream focus, white text", "The loudest. Red sits close to the clay"] },
+        { title: "Grandstand green", media: {mock: {sky: '#7ec4f0', ground: '#d9742f', panel: '#1f5d3a', text: '#fff6e0', focus: '#f6a04a', focusText: '#22140a', ring: '#fff6e0'}}, meta: ["Painted green panels, clay orange focus, cream text", "The calmest. An old fairground look"] } ] },
+    { id: "font", name: "Title font", sub: "The name on the start screen, the game page and the Game Shelf card (G5.21). No other game uses these. All SIL OFL.",
+      options: [
+        { title: "Shrikhand", rec: true, media: {font: "Shrikhand", weight: 400}, meta: ["Fat brush script, like a hand painted fair sign", "Warm and loud. Reads well big"] },
+        { title: "Bowlby One SC", media: {font: "Bowlby One SC", weight: 400}, meta: ["Heavy poster capitals, like a wood type fair bill", "The boldest at small sizes"] },
+        { title: "Racing Sans One", media: {font: "Racing Sans One", weight: 400}, meta: ["Leaning letters that look fast", "Says racing. Says nothing about the fair"] } ] },
+    { id: "art", name: "Art direction", sub: "How every picture in the game is made (G8.6). Each card shows the same moment in that look.",
+      options: [
+        { title: "Ride enamel", rec: true, media: {img: I('art_a')}, meta: ["Glossy fibreglass, enamel paint, chrome rails and bulb rows in morning sun", "Your clean toy taste. No other game on the Shelf is glossy. Sketch"] },
+        { title: "Sign painter", media: {img: I('art_b')}, meta: ["Matte poster paint. The crowd and trees are flat painted plywood", "The cheapest to make and run. Closest to Boost Yard. Sketch"] },
+        { title: "Bulbs at blue hour", media: {img: I('art_c')}, meta: ["The fair after dark, drawn by bulb strings and neon", "The most striking. Harder to read on a phone outdoors. Sketch"] } ] },
+    { id: "shelf", name: "Game Shelf card picture", sub: "The picture on your Game Shelf card and the game page. Gameplay only (G2.7). Sketches until real screenshots exist.",
+      options: [
+        { title: "The Horseshoe", rec: true, media: {img: I('shelf_1')}, meta: ["A drift through the Horseshoe with sparks flying and three rivals ahead", "The main moment. Sketch"] },
+        { title: "The start", media: {img: I('shelf_2')}, meta: ["Eight karts on the grid under the arch, the high striker lit", "Shows all eight. Nobody is moving yet. Sketch"] },
+        { title: "The Cheese Wheel", media: {img: I('shelf_3')}, meta: ["A wheel of cheese rolls at a rival, prize bags ahead", "Shows the items. A later release, on the card early. Sketch"] } ] },
+    { id: "title", name: "Start screen music", sub: "Plays on the start screen (G5.21). The mood: arriving at the fair.",
+      options: [
+        { title: "Super Circus", rec: true, media: {audio: A('super_circus')}, meta: ["A circus style march. Bright and bouncy", "A 38 second loop"] },
+        { title: "Circus Waltz", media: {audio: A('circus_waltz')}, meta: ["An upbeat waltz. Bright and bouncy", "A 41 second loop. The carousel pick"] },
+        { title: "Four Beers' Polka", media: {audio: A('four_beers_polka')}, meta: ["A full polka band. Peppy", "Two and a half minutes. The beer tent pick"] } ] },
+    { id: "play", name: "Gameplay music", sub: "Plays during a race. Must differ from the start screen music. The last lap plays it 12 percent faster.",
+      options: [
+        { title: "River Valley Breakdown", rec: true, media: {audio: A('river_valley_breakdown')}, meta: ["Bluegrass. Bright and bouncy", "Six minutes long, so it never wears out in a two minute race"] },
+        { title: "Corncob", media: {audio: A('corncob')}, meta: ["Fast banjo picking over a shuffle on the drums", "A 54 second loop"] },
+        { title: "Nano Hoedown", media: {audio: A('nano_hoedown')}, meta: ["A hoedown played by electronics. Hyper", "Two and a half minutes. The arcade pick"] } ] },
+    { id: "sfx", name: "Sound effects style", sub: "The sounds of a race (G5.28). Each reel plays the same race in that style.",
+      options: [
+        { title: "Tin and wood", rec: true, media: {audio: A('sfx_tin')}, meta: ["A cowbell, a ratchet, a tin clank, a brass bell and a bike horn", "The fair's own noisemakers. Stand-in"] },
+        { title: "Arcade chips", media: {audio: A('sfx_chip')}, meta: ["Square wave beeps and blips", "An old arcade cabinet. Sharp over a long session. Stand-in"] },
+        { title: "Toy pops", media: {audio: A('sfx_toy')}, meta: ["Pops, boings, a slide whistle and a glockenspiel", "The softest and silliest. Stand-in"] } ] },
+    { id: "voices", name: "Driver voices", sub: "What a driver sounds like when passing, hit, using an item or winning.",
+      options: [
+        { title: "Signature horns", rec: true, meta: ["Each driver owns one noisemaker: a bike horn, a duck call, a cowbell, a kazoo", "Made in code. Tells rivals apart by ear"] },
+        { title: "No voices", meta: ["Engines and effects only", "The least work. Rivals have less character"] },
+        { title: "Made up barks", meta: ["Short nonsense shouts", "The most life. No voice source to ship yet"] } ] },
+    { id: "calm", name: "Calm level (G4.1)", sub: "Rivals and item hits. This sets what a bad finish costs.",
+      options: [
+        { title: "No lives, race again (now)", rec: true, meta: ["Every finish counts and the cup moves on. Race again is free and keeps your better result", "From the plan. Nothing is ever lost"] },
+        { title: "Top four move on", meta: ["Finish fifth or worse and you race that track again, as many times as it takes", "A small push to place well"] },
+        { title: "Three tries a cup", meta: ["Finish fifth or worse and you lose a try. No tries left ends the cup", "The old arcade way. The most pressure"] } ] },
+    { id: "controls", name: "Phone controls", sub: "The default on a phone. 0.1.0 ships your pick and one more so you can compare. Xbox and keyboard stay standard (G5.8): stick to steer, RT to go, RB to hop and drift, X for the item.",
+      options: [
+        { title: "Drag to steer (now)", rec: true, media: {img: I('controls_a')}, meta: ["Drag anywhere on the left half. The kart goes by itself. Hop, Item, Brake and Look on the right", "From the plan. Your thumb never hunts for a button. Sketch"] },
+        { title: "Two steering buttons", media: {img: I('controls_b')}, meta: ["Left and right buttons under your left thumb", "The classic. Full lock or nothing. Sketch"] },
+        { title: "Steering slider", media: {img: I('controls_c')}, meta: ["A slider under your left thumb", "Exact steering. A fixed spot to find. Sketch"] } ] },
+    { id: "tagline", name: "Tagline", sub: "One line under the name on the Game Shelf card and the game page (G1.10).",
+      options: [
+        { title: "After the gates close, the fair goes racing.", rec: true, meta: ["The story in one line"] },
+        { title: "Eight karts, five laps and a bag of prizes to fling.", meta: ["Says how you play"] },
+        { title: "Drift, boost and bump your way to the blue ribbon.", meta: ["Says the feel and the goal"] } ] },
+    { id: "name", name: "Game name", sub: "All three were clear on store searches on 2026-12-21. A full check runs before the first public release (G4.8). The title font cards show the name you see now.",
+      options: [
+        { title: "Fastest of the Fair (now)", rec: true, meta: ["Says racing and fair in four words", "The cup winner can hold the title in the game"] },
+        { title: "Blue Ribbon Derby", meta: ["The prize and the race", "The safe pick. Other games use Blue Ribbon in their names"] },
+        { title: "Kettle Corn Classic", meta: ["Sounds like a real fair race", "No other game is close. Does not say karts"] } ] },
+    { id: "next", name: "After Grandstand Oval", sub: "The next track once you say the first track feels right (G4.13). It reuses the first track's code and art rules.",
+      options: [
+        { title: "Midway Lane", rec: true, meta: ["Right angle bends round the game stalls, with the first boost pad", "The biggest change from the oval. Tight and busy"] },
+        { title: "Parking Field", meta: ["Wide grass sweepers between cones, with mud ruts", "Open and fast. Shortcuts everywhere"] },
+        { title: "Barn Row", meta: ["Through two livestock barns on narrow aisles, with the first ramp", "The hardest of the three. Hard walls"] } ] }
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;e.onclick=()=>window.open(md.img,'_blank');c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.style.fontWeight=md.weight||400;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.mock){const m=md.mock,e=document.createElement('div');e.className='mock';e.style.background=`linear-gradient(${m.sky},${m.ground})`;[['Go',1],['Class: County Fair',0],['Driver: Bev',0],['Settings',0]].forEach(([s,f])=>{const r=document.createElement('div');r.textContent=s;r.style.background=f?m.focus:m.panel;r.style.color=f?m.focusText:m.text;if(f)r.style.outline='3px solid '+m.ring;e.appendChild(r)});c.appendChild(e)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]=Object.assign(picks[q.id]||{},{q:q.name,o:o.title});draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
