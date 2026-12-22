@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N22: cast, karts and animation</title>
+<!-- Decision page (G0.16). N22 cast, karts and animation review.
+     Everything the page needs ships in this folder: img/. It loads nothing from other sites. -->
+<style>
+:root{--bg:#0f1c2c;--card:#18293d;--ink:#f1efe8;--mute:#a9b8c8;--acc:#f2b632}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:700 28px Georgia,serif;margin:0 0 6px}h2{font:700 21px Georgia,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#26405c;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px 'Segoe UI',sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#26405c;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1a1408}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #26405c;border-radius:10px;padding:10px;font:14px 'Segoe UI',sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0a1420ee;border-top:1px solid #26405c;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1a1408}.spd.on{background:#3a5878;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px 'Segoe UI',sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.fontbox{border-radius:10px;margin:6px 0;padding:30px 10px;text-align:center;background:linear-gradient(#6fb8ea,#cfe6f2 44%,#2f7a43 45%,#2f7a43 52%,#d9742f 53%,#b85a22);color:#fff8e6;font-size:34px;line-height:1.1;text-shadow:0 3px 0 #5a1f14}
+.fontbox small{display:block;font:600 12px 'Segoe UI',sans-serif;color:#f1efe8;text-shadow:none;margin-top:10px}
+.mock{border-radius:10px;margin:6px 0;padding:14px 16px}.mock div{border-radius:9px;padding:7px 12px;margin:6px 0;font:600 14px 'Segoe UI',sans-serif}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const NAME = "Fastest of the Fair";
+const I = n => 'img/' + n + '.jpg';
+// ---- moving previews, drawn in code (G0.16) ------------------------------------------
+const TAU = Math.PI * 2;
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const ring = (dt, f, d) => dt < 0 ? 0 : Math.exp(-d * dt) * Math.sin(TAU * f * dt);
+function grad(g, y0, y1, stops) { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([p, c]) => s.addColorStop(p, c)); return s; }
+const FLAGS = ['#e23b3b', '#ffd23f', '#2f7fd6', '#35a35a', '#f08a3c', '#ffffff'];
+// A speed profile: knots of [time, speed], eased between. Returns t -> {T, s, d}. d counts whole loops, so the road never jumps.
+function prof(kn) {
+  const seg = (i, T) => { const [a, s0] = kn[i], [b, s1] = kn[i + 1], x = clamp((T - a) / (b - a), 0, 1); return [s0 + (s1 - s0) * ease(x), s0 * (b - a) * x + (s1 - s0) * (b - a) * (x * x * x - x * x * x * x / 2)]; };
+  const at = T => { let d = 0; for (let i = 0; i < kn.length - 1; i++) { if (T < kn[i + 1][0] || i === kn.length - 2) { const r = seg(i, T); return [r[0], d + r[1]]; } d += seg(i, kn[i + 1][0])[1]; } };
+  const L = kn[kn.length - 1][0], tot = at(L)[1];
+  return t => { const n = Math.floor(t / L), r = at(t - n * L); return { T: t - n * L, s: r[0], d: n + r[1] / tot }; };
+}
+function hills(g, w, y, col) { g.fillStyle = col; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 20) g.lineTo(x, y - 10 - 9 * Math.sin(x * 0.021) - 6 * Math.sin(x * 0.05 + 1)); g.lineTo(w, y + 40); g.lineTo(0, y + 40); g.closePath(); g.fill(); }
+function ferris(g, cx, cy, r, a) {
+  g.strokeStyle = '#d9dde6'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - r * 0.5, cy + r + 8); g.lineTo(cx, cy); g.lineTo(cx + r * 0.5, cy + r + 8); g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+  for (let i = 0; i < 10; i++) { const b = a + i * Math.PI / 5, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r; g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.fillStyle = FLAGS[i % 5]; g.fillRect(x - 3, y, 6, 5); }
+}
+// The view from the chase camera: sky, fair, clay road running at you. o: ph (road phase), bend (-1 left to 1 right), fast (0..1 streaks)
+function chase(g, t, w, h, o) {
+  const hz = 108, vx = w / 2 + (o.bend || 0) * 110, h0 = 16, h1 = 340;
+  g.fillStyle = grad(g, 0, hz, [[0, '#63b4ee'], [1, '#fdebc0']]); g.fillRect(0, 0, w, hz + 2);
+  hills(g, w, hz + 2, '#6fae5a'); ferris(g, vx + 130, hz - 44, 26, t * 0.2);
+  g.fillStyle = '#8a5a34'; g.fillRect(vx - 190, hz - 20, 110, 20); g.fillStyle = '#a33b2c'; g.fillRect(vx - 196, hz - 26, 122, 7);
+  for (let i = 0; i < 11; i++) { g.fillStyle = FLAGS[i % 5]; g.fillRect(vx - 186 + i * 10, hz - 14 + (i % 2) * 5, 5, 5); }
+  g.fillStyle = '#2f7a43'; g.fillRect(0, hz, w, h - hz);
+  g.fillStyle = grad(g, hz, h, [[0, '#d9742f'], [1, '#b85a22']]);
+  g.beginPath(); g.moveTo(vx - h0, hz); g.lineTo(vx + h0, hz); g.lineTo(w / 2 + h1, h); g.lineTo(w / 2 - h1, h); g.closePath(); g.fill();
+  const ph = o.ph || 0;
+  for (let i = 0; i < 8; i++) {
+    const p = (((i + ph) % 8) + 8) % 8 / 8, q = p * p, y = hz + (h - hz) * q, cx = vx + (w / 2 - vx) * q, hw = h0 + (h1 - h0) * q;
+    g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(cx - hw, y, hw * 2, 1 + q * 4);
+    const bw = 8 + q * 60, bh = 3 + q * 22; g.fillStyle = '#e8c85a';
+    g.beginPath(); g.roundRect(cx - hw - bw * 1.05, y - bh, bw, bh, 2 + q * 3); g.fill(); g.beginPath(); g.roundRect(cx + hw + bw * 0.05, y - bh, bw, bh, 2 + q * 3); g.fill();
+  }
+  if (o.fast > 0.02) { g.strokeStyle = `rgba(255,255,255,${0.75 * o.fast})`; g.lineWidth = 3; for (let i = 0; i < 16; i++) { const a = rnd(i + Math.floor(t * 12) * 7) * TAU, r0 = 150 + rnd(i * 3 + Math.floor(t * 12)) * 90, r1 = r0 + 30 + 70 * o.fast; g.beginPath(); g.moveTo(vx + Math.cos(a) * r0 * 1.5, hz + 20 + Math.sin(a) * r0); g.lineTo(vx + Math.cos(a) * r1 * 1.5, hz + 20 + Math.sin(a) * r1); g.stroke(); } }
+}
+function tag(g, s) { g.font = '600 13px Segoe UI, sans-serif'; const wd = g.measureText(s).width + 18; g.fillStyle = 'rgba(10,20,32,.74)'; g.beginPath(); g.roundRect(10, 238, wd, 24, 8); g.fill(); g.fillStyle = '#f1efe8'; g.fillText(s, 19, 255); }
+function shadow(g, lift, wd) { const k = 1 - lift / 150; g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 3, wd * k, 8 * k, 0, 0, 7); g.fill(); }
+function tyres(g, half, tw, th, sq, ph) {
+  const hh = th * (1 - sq * 0.25), ww = tw + sq * 6;
+  [-half, half].forEach(x => { g.fillStyle = '#1d1d22'; g.beginPath(); g.roundRect(x - ww / 2, -hh, ww, hh, 6); g.fill(); g.fillStyle = '#41414c'; for (let i = 0; i < 4; i++) { const y = -hh * (((i + (ph || 0)) % 4 + 4) % 4) / 4; g.fillRect(x - ww / 2 + 2, y - 1, ww - 4, 1.6); } });
+}
+function dust(g, x, y, t, amt) { for (let k = 0; k < 5; k++) { const p = ((t * 2.2 + k / 5) % 1), a = (1 - p) * 0.5 * amt; if (a > 0.02) { g.fillStyle = `rgba(240,200,150,${a})`; g.beginPath(); g.arc(x + (rnd(k) - 0.5) * 18, y - 4 - p * 26, 6 + p * 22 * amt, 0, 7); g.fill(); } } }
+// ---- people, seen from behind. Origin is the seat. ----
+const SKIN = '#f2c9a0', KS = 1.4;
+function person(g, d) {
+  g.save(); g.rotate(d.lean || 0); if (d.flat) g.scale(1, Math.max(0.05, 1 - d.flat));
+  g.lineCap = 'round';
+  const arm = (sx, a, k) => { g.strokeStyle = d.shirt; g.lineWidth = 7; g.beginPath(); g.moveTo(sx, -27); g.quadraticCurveTo(sx + a[0] * 0.5 + (k || 0), -27 + a[1] * 0.5 - Math.abs(k || 0) * 0.4, sx + a[0], -27 + a[1]); g.stroke(); g.fillStyle = SKIN; g.beginPath(); g.arc(sx + a[0], -27 + a[1], 4.2, 0, 7); g.fill(); };
+  arm(-14, d.L || [-7, 9], d.kL); arm(14, d.R || [7, 9], d.kR);
+  g.fillStyle = d.shirt; g.beginPath(); g.roundRect(-15, -33, 30, 33, 8); g.fill(); if (d.pat) d.pat(g);
+  const hd = d.head || {}; g.save(); g.translate(hd.dx || 0, -46 + (hd.dy || 0)); g.rotate(hd.rot || 0); if (hd.sx) g.scale(hd.sx, hd.sy);
+  g.fillStyle = SKIN; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); [-15, 15].forEach(x => { g.beginPath(); g.arc(x, 2, 3.4, 0, 7); g.fill(); });
+  if (d.face) { g.fillStyle = '#2a1d16'; [-5, 5].forEach(x => { g.beginPath(); g.arc(x, -1, 2.2, 0, 7); g.fill(); }); g.beginPath(); g.ellipse(0, 7, 3.4, 4.2, 0, 0, 7); g.fill(); g.fillStyle = d.hairCol; g.beginPath(); g.arc(0, -3, 15.5, Math.PI * 1.05, Math.PI * 1.95); g.fill(); }
+  else if (d.hair) d.hair(g, d);
+  g.restore(); g.restore();
+}
+function gingham(g) { g.save(); g.beginPath(); g.roundRect(-15, -33, 30, 33, 8); g.clip(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2.4; for (let i = -12; i <= 12; i += 8) { g.beginPath(); g.moveTo(i, -33); g.lineTo(i, 0); g.stroke(); } for (let j = -29; j < 0; j += 8) { g.beginPath(); g.moveTo(-15, j); g.lineTo(15, j); g.stroke(); } g.restore(); }
+function kidHair(g, d) {
+  const p = d.pig || [3, 0, 0]; g.fillStyle = '#7a4a2a'; g.beginPath(); g.arc(0, -1, 15.5, 0, 7); g.fill();
+  g.strokeStyle = '#7a4a2a'; g.lineWidth = 7; g.lineCap = 'round';
+  [-1, 1].forEach(s => { g.beginPath(); g.moveTo(s * 13, -2); g.quadraticCurveTo(s * (17 + p[0] * 0.6) + p[2] * 0.5, 2 - p[1] * 0.4, s * (17 + p[0]) + p[2], 10 - p[1]); g.stroke(); });
+  g.fillStyle = '#ffd23f'; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * 14, -1, 3, 0, 7); g.fill(); });
+}
+function jockHair(g) { g.fillStyle = '#f1e3a0'; g.beginPath(); g.arc(0, -1, 15.5, Math.PI * 0.92, Math.PI * 2.08); g.fill(); g.fillStyle = '#20202a'; g.beginPath(); g.roundRect(-11, -18, 22, 5, 2); g.fill(); }
+function capHair(g) { g.fillStyle = '#2b2b33'; g.beginPath(); g.arc(0, -1, 15.5, 0, 7); g.fill(); g.fillStyle = '#2456c8'; g.beginPath(); g.arc(0, -3, 15.8, Math.PI * 1.02, Math.PI * 1.98); g.fill(); }
+const kid = o => Object.assign({ shirt: '#2f8f45', pat: gingham, hair: kidHair, hairCol: '#7a4a2a' }, o);
+const jock = o => Object.assign({ shirt: '#4a4a58', hair: jockHair, hairCol: '#f1e3a0' }, o);
+const boss = o => Object.assign({ shirt: '#2f5fb8', hair: capHair, hairCol: '#2b2b33' }, o);
+// ---- Kenzie's pedal tractor with her rabbit in a carrier ----
+function rabbit(g, ears, flap) {
+  g.fillStyle = '#f4f1ea';
+  [-1, 1].forEach(s => { g.save(); g.translate(s * 6, -39); g.rotate(-s * (0.2 + ears * 1.5 + flap * 0.3)); g.beginPath(); g.ellipse(0, 9, 4.2, 11, 0, 0, 7); g.fill(); g.fillStyle = '#f0b9c0'; g.beginPath(); g.ellipse(0, 10, 1.8, 7, 0, 0, 7); g.fill(); g.fillStyle = '#f4f1ea'; g.restore(); });
+  g.beginPath(); g.ellipse(0, -31, 10, 9, 0, 0, 7); g.fill();
+  g.fillStyle = '#2a1d16'; [-4, 4].forEach(x => { g.beginPath(); g.arc(x, -33, 1.6, 0, 7); g.fill(); }); g.fillStyle = '#e88aa0'; g.beginPath(); g.arc(0, -28.5, 1.7, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(70,74,84,.85)'; g.lineWidth = 1.2; g.strokeRect(-18, -43, 36, 24); for (let x = -12; x <= 12; x += 6) { g.beginPath(); g.moveTo(x, -43); g.lineTo(x, -19); g.stroke(); }
+}
+function tractor(g, m) {
+  g.save(); g.scale(KS, KS); shadow(g, m.lift || 0, 60); g.translate(0, -(m.lift || 0)); g.rotate(m.roll || 0);
+  if (m.sx) g.scale(m.sx, m.sy); if (m.skew) g.transform(1, 0, m.skew, 1, 0, 0);
+  tyres(g, 45, 20, 46, m.sq || 0, m.ph);
+  g.fillStyle = '#2f8f45'; g.beginPath(); g.roundRect(-33, -44, 66, 26, 8); g.fill();
+  g.fillStyle = '#3d5f9a'; const kb = m.kblur || 0;
+  [[-24, 1], [24, -1]].forEach(([x, s]) => { for (let j = 0; j <= (kb ? 2 : 0); j++) { g.globalAlpha = kb ? 0.5 : 1; g.beginPath(); g.arc(x, -47 - s * (m.knee || 0) * 6 + (j - 1) * kb * 5, 6.5, 0, 7); g.fill(); } g.globalAlpha = 1; });
+  g.save(); g.translate(0, -42);
+  if (m.ghost) { g.globalAlpha = 0.33; person(g, m.ghost); g.globalAlpha = 1; }
+  person(g, m.d); g.restore();
+  if (m.pole !== undefined) { const s = m.pole; g.strokeStyle = '#c9c9d2'; g.lineWidth = 2; g.beginPath(); g.moveTo(-31, -42); g.quadraticCurveTo(-31, -80, -31 + s * 8, -104 + s * 14); g.stroke(); const fx = Math.sin(m.flut || 0) * (4 + 10 * s); g.fillStyle = '#ff7a1a'; g.beginPath(); g.moveTo(-31 + s * 8, -104 + s * 14); g.lineTo(-31 + s * 8 + 20 * (1 - s * 0.5) + fx * 0.3, -98 + s * 14 + fx * 0.5); g.lineTo(-31 + s * 7, -91 + s * 14); g.closePath(); g.fill(); }
+  rabbit(g, m.ears || 0, m.earFlap || 0);
+  g.fillStyle = '#ff7a1a'; g.strokeStyle = '#c21f1f'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, -24); g.lineTo(20, -35); g.lineTo(32, -35); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+}
+// ---- Tilt's tub, off the spinning ride ----
+function tub(g, m) {
+  g.save(); g.scale(KS, KS); shadow(g, m.lift || 0, 62); g.translate(0, -(m.lift || 0)); g.rotate(m.roll || 0);
+  if (m.sx) g.scale(m.sx, m.sy); if (m.skew) g.transform(1, 0, m.skew, 1, 0, 0);
+  tyres(g, 44, 18, 26, m.sq || 0, m.ph);
+  g.fillStyle = '#55555f'; g.beginPath(); g.roundRect(-40, -22, 80, 10, 4); g.fill();
+  g.save(); g.translate(0, -20 + (m.bdy || 0)); g.rotate(m.brot || 0);
+  const yaw = m.yaw || 0, k = 1 - Math.abs(yaw) * 0.22;
+  g.save(); g.translate(yaw * 22, 0); g.scale(k, 1); g.translate(0, -12);
+  if (m.ghost) { g.globalAlpha = 0.33; person(g, m.ghost); g.globalAlpha = 1; }
+  person(g, m.d);
+  g.fillStyle = '#d93b88'; g.beginPath(); g.moveTo(-38, 12); g.quadraticCurveTo(-42, -42, 0, -45); g.quadraticCurveTo(42, -42, 38, 12); g.closePath(); g.fill();
+  const hot = m.hot || 0;
+  for (let i = 0; i < 9; i++) { const a = Math.PI * (1 - i / 8), bx = Math.cos(a) * 33, by = 6 - Math.sin(a) * 44; const on = hot > 0.9 || ((Math.floor(m.bulbs || 0) + i) % 3 === 0); if (on) { g.fillStyle = `rgba(255,240,170,${0.25 + 0.3 * hot})`; g.beginPath(); g.arc(bx, by, 7 + 5 * hot, 0, 7); g.fill(); } g.fillStyle = on ? '#fff2b0' : '#a8763a'; g.beginPath(); g.arc(bx, by, on ? 3.6 : 2.6, 0, 7); g.fill(); }
+  if (m.flags !== undefined) { const s = m.flags; [-1, 1].forEach(sd => { const fx = Math.sin((m.flut || 0) + sd) * (3 + 8 * s); g.strokeStyle = '#c9c9d2'; g.lineWidth = 2; g.beginPath(); g.moveTo(sd * 30, -30); g.lineTo(sd * (34 + s * 10), -58 + s * 10); g.stroke(); g.fillStyle = sd < 0 ? '#ffd23f' : '#35a35a'; g.beginPath(); g.moveTo(sd * (34 + s * 10), -58 + s * 10); g.lineTo(sd * (34 + s * 10 + 16) + fx * 0.4, -53 + s * 10 + fx * 0.5); g.lineTo(sd * (33 + s * 9), -46 + s * 10); g.closePath(); g.fill(); }); }
+  g.restore();
+  g.fillStyle = '#ec4f9b'; g.beginPath(); g.roundRect(-52, -30, 104, 34, 14); g.fill();
+  g.save(); g.beginPath(); g.roundRect(-52, -30, 104, 34, 14); g.clip(); g.strokeStyle = '#fff'; g.lineWidth = 6; for (let i = -4; i < 8; i++) { const x = i * 26 + yaw * 70; g.beginPath(); g.moveTo(x - 50, 8); g.lineTo(x - 26, -34); g.stroke(); } g.restore();
+  g.restore(); g.restore();
+}
+// ---- Chuy's bumper car. The body is a shell that can leave the frame. ----
+function bumper(g, m) {
+  g.save(); g.scale(KS, KS); shadow(g, m.lift || 0, 62); g.translate(m.slide || 0, -(m.lift || 0)); g.rotate(m.roll || 0);
+  const c = m.spin === undefined ? 1 : m.spin; g.scale(Math.max(0.12, Math.abs(c)), 1);
+  tyres(g, 42, 16, 22, m.sq || 0, m.ph);
+  g.fillStyle = '#55555f'; g.beginPath(); g.roundRect(-38, -22, 76, 10, 4); g.fill();
+  g.fillStyle = '#33333c'; g.beginPath(); g.roundRect(-16, -36, 32, 16, 5); g.fill();
+  g.save(); g.translate(0, -32); person(g, m.d); g.restore();
+  const sh = m.shell || {}; g.save(); g.translate(0, -20 + (sh.dy || 0)); g.rotate(sh.rot || 0);
+  if (m.plate) { g.fillStyle = '#c9c9d2'; g.beginPath(); g.ellipse(0, -44, 17, 4 + 12 * (1 - m.plate), 0, 0, 7); g.fill(); g.fillStyle = '#d2362b'; g.beginPath(); g.ellipse(0, -44, 10, 2.4 + 7 * (1 - m.plate), 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -44, 4, 1 + 3 * (1 - m.plate), 0, 0, 7); g.fill(); }
+  g.fillStyle = '#16161a'; g.beginPath(); g.roundRect(-55, -14, 110, 17, 8); g.fill();
+  g.fillStyle = '#2456c8'; g.beginPath(); g.roundRect(-47, -42, 94, 32, 13); g.fill();
+  g.save(); g.beginPath(); g.roundRect(-47, -42, 94, 32, 13); g.clip(); g.strokeStyle = '#fff'; g.lineWidth = 5; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 26 - 12, -14); g.lineTo(i * 26, -30); g.lineTo(i * 26 + 12, -14); g.stroke(); } g.restore();
+  g.strokeStyle = '#c9c9d2'; g.lineWidth = 3; g.beginPath(); g.moveTo(36, -40); g.lineTo(36, -108); g.stroke();
+  const sp = 0.5 + 0.5 * Math.sin((m.t || 0) * 30); g.fillStyle = `rgba(255,242,176,${0.5 + 0.5 * sp})`; g.beginPath(); g.arc(36, -110, 3 + 2 * sp, 0, 7); g.fill();
+  g.restore(); g.restore();
+}
+function burst(g, x, y, p) { if (p <= 0 || p >= 1) return; g.save(); g.translate(x, y); g.fillStyle = `rgba(255,246,200,${1 - p})`; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = (i % 2 ? 12 : 30) * (0.6 + p); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.restore(); }
+// ---- the shared timelines ----
+const BEAT = prof([[0, 0.6], [3.9, 0.6], [4.05, 1], [4.9, 1], [5.6, 0.6], [6, 0.6]]);
+function beat(t) {
+  const b = BEAT(t), T = b.T;
+  b.hop = T > 1.4 && T < 1.8 ? Math.sin(Math.PI * (T - 1.4) / 0.4) : 0; b.land = T - 1.8;
+  b.steer = -(ease((T - 1.8) / 0.25) - ease((T - 3.8) / 0.3)); b.boost = clamp((b.s - 0.6) / 0.4, 0, 1); b.since = T - 3.9;
+  b.name = T < 1.4 ? 'Drive' : T < 1.8 ? 'Hop' : T < 3.9 ? 'Drift left' : T < 5.3 ? 'Boost' : 'Drive';
+  return b;
+}
+const HIT = prof([[0, 1], [1.3, 1], [1.45, 0.4], [2.5, 0.4], [3.2, 1], [5, 1]]);
+const SPD = prof([[0, 0.25], [1.5, 0.25], [2, 0.62], [3.5, 0.62], [3.9, 1], [5.2, 1], [6, 0.25]]);
+const spdName = b => b.T < 1.6 ? 'Slow' : b.T < 3.6 ? 'Fast' : b.T < 5.3 ? 'Boost' : 'Slow';
+const POSE = T => T < 1.4 ? 0 : T < 1.8 ? 1 : T < 1.98 ? 4 : T < 3.9 ? 2 : T < 5.1 ? 3 : 0;
+const KID_POSE = [
+  { L: [-7, 9], R: [7, 9] },
+  { L: [-15, -18], R: [15, -18], head: { dy: -3 } },
+  { lean: -0.3, L: [-21, 0], R: [9, 11], head: { rot: -0.28, dx: -3 } },
+  { L: [-14, -30], R: [14, -30], head: { dy: -3 } },
+  { L: [-10, 13], R: [10, 13], head: { dy: 6 } }];
+const JOCK_POSE = [
+  { L: [-7, 9], R: [7, 9] },
+  { L: [-16, -32], R: [16, -32], head: { dy: -3 } },
+  { L: [-7, 9], R: [36, -6], head: { rot: -0.3, dx: -6 } },
+  { L: [-10, -36], R: [10, -36], head: { dy: -4 } },
+  { L: [-7, 9], R: [7, 9], head: { dy: 7 } }];
+const EARS = [0.25, 1, 0.1, 0.85, 0.5];
+const SCENES = {
+  // Each kart moves like the machine it is. People stay stiff. Heads ride on springs.
+  a_machine(g, t, w, h) {
+    const b = beat(t); chase(g, t, w, h, { ph: b.d * 14, bend: b.steer * 0.5, fast: b.boost });
+    const ped = b.d * 14 * 2.2, lift = b.hop * 26, lr = ring(b.land, 3.2, 5);
+    g.save(); g.translate(128 + b.steer * 14, 240);
+    tractor(g, { lift, roll: 0.035 * Math.sin(ped) + b.steer * 0.05, knee: Math.sin(ped), ph: b.d * 30, ears: clamp(b.s - 0.45 + b.hop * 0.5, 0, 1), earFlap: Math.sin(t * 15) * b.s,
+      d: kid({ head: { rot: -0.12 * Math.sin(ped - 0.9) + b.steer * 0.1 + lr * 0.3, dy: lr * 5 } }) });
+    g.restore();
+    const yaw = b.steer * 0.9 + ring(b.T - 1.85, 1.5, 3) * 0.4 - ring(b.T - 3.9, 1.5, 3) * 0.4;
+    g.save(); g.translate(352 + b.steer * 14, 240);
+    tub(g, { lift, yaw, bdy: -lr * 6, brot: lr * 0.07, ph: b.d * 30, bulbs: b.d * 14 * 1.5, hot: b.boost * 0.6, d: jock({ head: { rot: lr * 0.3 - yaw * 0.18, dy: lr * 5 } }) });
+    g.restore(); tag(g, b.name);
+  },
+  // Drivers jump between hand made poses with nothing in between. A faint ghost marks each jump.
+  a_snap(g, t, w, h) {
+    const b = beat(t); chase(g, t, w, h, { ph: b.d * 14, bend: b.steer * 0.5, fast: b.boost });
+    const p = POSE(b.T), p0 = POSE(((b.T - 0.09) + 6) % 6), lift = b.hop * 26, q = Math.floor(t * 6) / 6, wob = 0.03 * Math.sin(q * 9);
+    const kp = Object.assign({}, KID_POSE[p]); kp.lean = (kp.lean || 0) + wob;
+    g.save(); g.translate(128 + b.steer * 14, 240);
+    tractor(g, { lift, roll: b.steer * 0.05, knee: Math.sin(q * 20) > 0 ? 1 : -1, ph: b.d * 30, ears: EARS[p], d: kid(kp), ghost: p0 !== p ? kid(KID_POSE[p0]) : null });
+    g.restore();
+    const jp = Object.assign({}, JOCK_POSE[p]);
+    g.save(); g.translate(352 + b.steer * 14, 240);
+    tub(g, { lift, ph: b.d * 30, bulbs: q * 6, d: jock(jp), ghost: p0 !== p ? jock(JOCK_POSE[p0]) : null });
+    g.restore(); tag(g, b.name);
+  },
+  // Everything squashes and stretches.
+  a_rubber(g, t, w, h) {
+    const b = beat(t); chase(g, t, w, h, { ph: b.d * 14, bend: b.steer * 0.5, fast: b.boost });
+    const lift = b.hop * 30, sqz = b.land >= 0 ? Math.exp(-6 * b.land) * Math.cos(TAU * 2.6 * b.land) : 0, pop = ring(b.since, 3, 5);
+    const sy = 1 + b.hop * 0.22 - sqz * 0.3 + b.boost * 0.1 + pop * 0.12, sx = 1 - b.hop * 0.14 + sqz * 0.3 - b.boost * 0.08 - pop * 0.1, skew = -b.steer * 0.09;
+    const hd = { sx: 1 + sqz * 0.15, sy: 1 - sqz * 0.15, rot: b.steer * 0.25, dy: sqz * 3 };
+    g.save(); g.translate(128 + b.steer * 14, 240);
+    tractor(g, { lift, sx, sy, skew, roll: b.steer * 0.04, sq: Math.max(0, sqz) + b.boost * 0.4, knee: Math.sin(t * 12), ph: b.d * 30, ears: clamp(0.3 + b.hop + b.boost * 0.6 - sqz, 0, 1), d: kid({ lean: b.steer * 0.2, head: hd }) });
+    g.restore();
+    g.save(); g.translate(352 + b.steer * 14, 240);
+    tub(g, { lift, sx, sy, skew, roll: b.steer * 0.04, sq: Math.max(0, sqz) + b.boost * 0.4, ph: b.d * 30, bulbs: t * 5, d: jock({ lean: b.steer * 0.2, head: hd }) });
+    g.restore(); tag(g, b.name);
+  },
+  // Karts stay rigid. Arms, hair and ears trail behind every move.
+  a_floppy(g, t, w, h) {
+    const b = beat(t), d1 = beat(t - 0.14), d2 = beat(t - 0.28); chase(g, t, w, h, { ph: b.d * 14, bend: b.steer * 0.5, fast: b.boost });
+    const lift = b.hop * 26, lr = ring(d1.land, 2.6, 3.2), fl = Math.sin(t * 17), up = 30 * d1.hop + 34 * d1.boost - 8 * lr, out = -d1.steer * 20;
+    const arms = (sd) => [sd * 9 + out + fl * 3 * d1.boost, 14 - up + sd * fl * 3 * d1.boost];
+    g.save(); g.translate(128 + b.steer * 14, 240);
+    tractor(g, { lift, roll: b.steer * 0.05, knee: Math.sin(t * 12), ph: b.d * 30, ears: clamp(0.25 + d2.hop + d2.boost * 0.8 + lr * 0.4, 0, 1.15), earFlap: fl * (0.4 + d2.boost),
+      d: kid({ L: arms(-1), R: arms(1), kL: fl * 5 - 6, kR: fl * 5 + 6, pig: [4 + 12 * d2.boost + 6 * d2.hop, 16 * d2.hop + 20 * d2.boost - 6 * lr, -d2.steer * 10 + fl * 2 * d2.boost], head: { rot: -d1.steer * 0.3 + lr * 0.4, dy: lr * 4 } }) });
+    g.restore();
+    g.save(); g.translate(352 + b.steer * 14, 240);
+    tub(g, { lift, ph: b.d * 30, bulbs: t * 5, d: jock({ L: [-9 + out * 0.6, 14 - up - 20 * d1.hop], R: [30 + out * 0.5, 2 - up * 1.1 + fl * 4], kL: fl * 4, kR: fl * 7 + 8, head: { rot: -d1.steer * 0.35 + lr * 0.45, dy: lr * 5, dx: -d1.steer * 3 } }) });
+    g.restore(); tag(g, b.name);
+  },
+  // Hit: the driver drops flat like a tin target and springs back. The kart rolls straight on.
+  h_flip(g, t, w, h) {
+    const b = HIT(t), dt = b.T - 1.3; chase(g, t, w, h, { ph: b.d * 11 });
+    const flat = dt < 0 ? 0 : dt < 0.12 ? dt / 0.12 : dt < 1.15 ? 1 : dt < 1.3 ? 1 - (dt - 1.15) / 0.15 : 0, back = ring(dt - 1.3, 3, 5);
+    g.save(); g.translate(240, 244);
+    bumper(g, { t, ph: b.d * 26, plate: flat > 0.5 ? clamp((flat - 0.5) * 2, 0, 1) : 0, d: boss({ flat: flat * 0.96, head: { dy: -back * 7 }, L: back > 0.05 ? [-12, -6 - back * 20] : [-7, 9], R: back > 0.05 ? [12, -6 - back * 20] : [7, 9] }) });
+    g.restore(); burst(g, 240, 128, dt / 0.3);
+    if (dt > 0 && dt < 0.9) for (let k = 0; k < 3; k++) { const q = dt / 0.9 + k * 0.16; if (q < 1) { g.strokeStyle = `rgba(255,242,176,${0.85 * (1 - q)})`; g.lineWidth = 2; g.beginPath(); g.arc(240, 110, 16 + q * 46, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } }
+    tag(g, dt < 0 ? 'Drive' : dt < 1.15 ? 'Hit: flat like a tin target' : dt < 1.9 ? 'Springs back up' : 'Drive');
+  },
+  // Hit: the kart spins round twice.
+  h_spin(g, t, w, h) {
+    const b = HIT(t), dt = b.T - 1.3; chase(g, t, w, h, { ph: b.d * 11 });
+    const p = clamp(dt / 1.25, 0, 1), th = dt < 0 ? 0 : TAU * 2 * (1 - (1 - p) * (1 - p)), c = Math.cos(th);
+    g.save(); g.translate(240, 244); dust(g, -44, 0, t, dt > 0 && p < 1 ? 1 : 0); dust(g, 44, 0, t + 0.3, dt > 0 && p < 1 ? 1 : 0);
+    bumper(g, { t, ph: b.d * 26, spin: c, slide: Math.sin(th * 0.5) * 22, roll: Math.sin(th) * 0.06, d: boss({ face: c < 0, head: { rot: dt > 0 && p < 1 ? Math.sin(th * 2) * 0.2 : 0 } }) });
+    g.restore(); burst(g, 240, 128, dt / 0.3);
+    tag(g, dt < 0 ? 'Drive' : p < 1 ? 'Hit: spin out' : dt < 1.9 ? 'Straightens up' : 'Drive');
+  },
+  // Hit: the body jumps off the frame, bolts fly and it slams back on.
+  h_pop(g, t, w, h) {
+    const b = HIT(t), dt = b.T - 1.3; chase(g, t, w, h, { ph: b.d * 11 });
+    const p = clamp(dt / 1.0, 0, 1), up = dt < 0 ? 0 : Math.sin(Math.PI * p) * 74, clang = ring(dt - 1.0, 4, 6);
+    g.save(); g.translate(240, 244);
+    bumper(g, { t, ph: b.d * 26, lift: Math.max(0, clang) * 3, shell: { dy: -up + clang * 5, rot: dt > 0 && p < 1 ? Math.sin(Math.PI * p) * 0.35 : clang * 0.05 }, d: boss({ head: { dy: up > 4 ? -4 : clang * 5 }, L: up > 4 ? [-16, -26] : [-7, 9], R: up > 4 ? [16, -26] : [7, 9] }) });
+    if (dt > 0 && dt < 1.1) for (let k = 0; k < 7; k++) { const a = -Math.PI * (0.15 + 0.7 * rnd(k + 3)), v = 90 + 70 * rnd(k + 9); const x = Math.cos(a) * v * dt, y = -60 + Math.sin(a) * v * dt + 190 * dt * dt; if (y < 0) { g.fillStyle = '#c9c9d2'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } }
+    g.restore(); burst(g, 240, 128, dt / 0.3);
+    tag(g, dt < 0 ? 'Drive' : p < 1 ? 'Hit: the shell jumps off' : dt < 1.9 ? 'Clang, back on' : 'Drive');
+  },
+  // Speed shows as wind: ears, pigtails and pennants spread and flap harder.
+  s_wind(g, t, w, h) {
+    const b = SPD(t), s = b.s, fl = t * (6 + 22 * s); chase(g, t, w, h, { ph: b.d * 22, fast: clamp((s - 0.8) * 5, 0, 1) });
+    g.save(); g.translate(128, 240);
+    tractor(g, { knee: Math.sin(t * 12), ph: b.d * 40, ears: s * 0.95, earFlap: Math.sin(fl) * s, pole: s, flut: fl, d: kid({ pig: [2 + 15 * s, 17 * s, Math.sin(fl) * 2.5 * s], head: {} }) });
+    g.restore(); g.save(); g.translate(352, 240);
+    tub(g, { ph: b.d * 40, bulbs: t * 4, flags: s, flut: fl, d: jock({ R: [32, 4 - 14 * s + Math.sin(fl) * 3 * s], kR: 6 + Math.sin(fl) * 4 * s }) });
+    g.restore(); tag(g, spdName(b));
+  },
+  // Speed shows on the screen only: streaks at the edges and dust off the wheels.
+  s_lines(g, t, w, h) {
+    const b = SPD(t), s = b.s; chase(g, t, w, h, { ph: b.d * 22, fast: clamp((s - 0.35) * 1.5, 0, 1) });
+    [128, 352].forEach((x, i) => { g.save(); g.translate(x, 240); dust(g, -84, 0, t + i * 0.2, s); dust(g, 84, 0, t + 0.4 + i * 0.2, s); if (i) tub(g, { ph: b.d * 40, bulbs: t * 4, d: jock({}) }); else tractor(g, { knee: Math.sin(t * 12), ph: b.d * 40, ears: 0.2, d: kid({}) }); g.restore(); });
+    tag(g, spdName(b));
+  },
+  // Speed shows as the machine working harder: knees pump, the kart shakes, bulbs chase faster and brighter.
+  s_work(g, t, w, h) {
+    const b = SPD(t), s = b.s, ped = b.d * 22 * 2.4; chase(g, t, w, h, { ph: b.d * 22, fast: clamp((s - 0.8) * 5, 0, 1) });
+    const sh = Math.sin(t * 46) * 1.6 * s * s;
+    g.save(); g.translate(128 + sh, 240);
+    tractor(g, { roll: 0.04 * Math.sin(ped), knee: Math.sin(ped), kblur: s > 0.8 ? 1 : 0, ph: b.d * 40, ears: 0.2, d: kid({ head: { rot: -0.12 * Math.sin(ped - 0.9), dy: Math.abs(sh) } }) });
+    g.restore(); g.save(); g.translate(352 - sh, 240);
+    tub(g, { brot: sh * 0.008, ph: b.d * 40, bulbs: b.d * 22 * 1.6, hot: clamp((s - 0.3) * 1.5, 0, 1), d: jock({ head: { dy: Math.abs(sh) } }) });
+    g.restore(); tag(g, spdName(b));
+  }
+};
+const DECISION = {
+  title: "N22: cast, karts and animation",
+  intro: "I reviewed the N22 plan. Its fair is the one a visitor would draw: a Ferris wheel, cotton candy and a blue ribbon. Its eight drivers are eight jobs in eight hats, with nothing between them. This page offers a new cast, new kart builds, four ways for it all to move and two ideas for the track. Nothing here changes how the game plays. One pick per question.",
+  note: "Pictures are sketches made with Gemini (fast model). The ones you pick get made properly in the game's art style. Moving previews are drawn in code and show the idea, not the final art. Each animation preview plays the same few seconds, so you compare like with like. Marked (now): what the plan says today. A new cast replaces two questions on the look and sound page: The karts and First driver built. Skip those two there if you pick a new cast here. Every person on this page is made up. After you paste your picks I write them into the N22 plan, brief and backlog.",
+  label: "N22 cast, karts and animation picks",
+  questions: [
+    { id: "cast", name: "Who the eight are", sub: "A fairground after closing really holds two crews: the people who live there and the travelling show that owns the rides. The plan's eight are strangers to each other.",
+      options: [
+        { title: "Two crews, four rival pairs", rec: true, media: {img: I('cast_a')}, meta: ["Four locals on their own machines. Four of the show on cars off their rides. One of each in every weight group", "Every driver has one rival. Your rival chases you hardest. The next four questions pick the pairs. Sketch"] },
+        { title: "One family, three generations", media: {img: I('cast_b')}, meta: ["Grandparents, parents and kids from one dairy farm. Plus the aunt who left with the show", "The warmest. Eight people with one face are hard to tell apart in a race. I would redo the pairs for this one. Sketch"] },
+        { title: "Eight fair folk (now)", media: {img: I('cast_now')}, meta: ["Eight separate people, each a job and a hat", "The safe pick. Nothing ties them together. Sketch"] } ] },
+    { id: "light", name: "Light pair", sub: "Light karts turn tightest and lose least on grass and mud. In each pair the local is on the left and the show is on the right.",
+      options: [
+        { title: "Kenzie and Jo-Jo", rec: true, media: {img: I('light_a')}, meta: ["Kenzie, 10, shows rabbits. She rides her pedal pull tractor. Her rabbit rides behind her and faces you", "Jo-Jo, 11, grew up on the show and works the duck pond. He rides the caterpillar coaster's front car with a prize goldfish on a pole. Sketch"] },
+        { title: "Tate and Pepper", media: {img: I('light_b')}, meta: ["Tate, 9, shows bantam chickens. He rides his painted show box on wheels with a rooster on the lid", "Pepper, 10, works the balloon dart stall. She rides a kiddie boat with a bunch of balloons on the stern. Sketch"] },
+        { title: "Junie and Wes (now)", media: {img: I('light_now')}, meta: ["Junie, 9, the mutton busting champ, on a coin ride lamb", "Wes, who shows rabbits, on a hay wagon. Sketch"] } ] },
+    { id: "quick", name: "Quick pair", sub: "Quick karts get up to speed fastest.",
+      options: [
+        { title: "Gunnar and Tilt", rec: true, media: {img: I('quick_a')}, meta: ["Gunnar, 16, races lawn mowers at the grandstand on Sunday. He rides his racing mower with the deck off", "Tilt, 24, runs the spinning tub ride. He rides one of its tubs. It swivels when he drifts. Sketch"] },
+        { title: "Shelby and Rewind", media: {img: I('quick_b')}, meta: ["Shelby, 17, a barrel racer on the arena crew. She rides the arena quad. Its drag mat combs the clay behind her", "Rewind, 26, is the voice of the fast ride. He rides one of its sleigh cars with two loudspeakers on the back. Sketch"] },
+        { title: "Floss and Imani (now)", media: {img: I('quick_now')}, meta: ["Floss, who spins cotton candy, on a kiddie rocket", "Imani, the drum major, on a carousel chariot. Sketch"] } ] },
+    { id: "even", name: "Even pair", sub: "Even karts have no weak side.",
+      options: [
+        { title: "Darlene and Chuy", rec: true, media: {img: I('even_a')}, meta: ["Darlene, 58, runs the open class exhibits and has judged every pie in the county. She rides the fair office golf cart with this year's top quilt on the back", "Chuy, 38, is the ride foreman. Twelve seasons on the road, home in Veracruz. He rides a bumper car. Sketch"] },
+        { title: "Hallie and Twenty-Four", media: {img: I('even_b')}, meta: ["Hallie, 19, is this year's fair queen: a crown on a feed cap, a sash and rubber boots. She rides the parade car she is meant to wave from", "Twenty-Four drives a day ahead of the show and puts up the arrows. He rides the stake truck. Sketch"] },
+        { title: "Lupe and Mr. Pruitt (now)", media: {img: I('even_now')}, meta: ["Lupe, who runs the dodgems, on a dodgem car", "Mr. Pruitt, the principal from the dunk tank, on a log flume log. Sketch"] } ] },
+    { id: "heavy", name: "Heavy pair", sub: "Heavy karts are fastest flat out and win every shove.",
+      options: [
+        { title: "Butch and Ms. Pat", rec: true, media: {img: I('heavy_a')}, meta: ["Butch, 64, runs the tractor pull. He rides his garden pulling tractor. His old dog rides on the hitch and faces you", "Ms. Pat, 67, owns the show. She rides a ticket booth. A strip of tickets streams from its slot. Sketch"] },
+        { title: "Dwayne and Sal", media: {img: I('heavy_b')}, meta: ["Dwayne cooks at the pork chop stand. He rides the barrel smoker. The smoke thickens as he speeds up", "Sal, 70, has run the big wheel for forty years. He rides one of its seats. It swings. Sketch"] },
+        { title: "Bev and Otis (now)", media: {img: I('heavy_now')}, meta: ["Bev, the demolition derby champ, on a derby wreck", "Otis, who grows giant pumpkins, on a kiddie tractor. Sketch"] } ] },
+    { id: "figure", name: "How a driver is made", sub: "The same man made three ways (G8.6). A driver is a chest, a head and two arms. Drivers never leave the kart.",
+      options: [
+        { title: "Ride figure", rec: true, media: {img: I('fig_a')}, meta: ["Molded and painted like the figures on a kiddie ride: one glossy piece with painted eyes", "Made the same way as the ride cars. Stiff by nature, so it suits drivers with no bones. Sketch"] },
+        { title: "Big head toy (now)", media: {img: I('fig_b')}, meta: ["A matte vinyl toy with dot eyes and separate arms", "The safe pick. What the look page sketches show. Sketch"] },
+        { title: "Prize plush", media: {img: I('fig_c')}, meta: ["A stitched prize toy with button eyes and yarn hair", "The softest and funniest. Needs floppy arms, which cost the most to build. Sketch"] } ] },
+    { id: "karts", name: "How the karts are built", sub: "This replaces The karts on the look and sound page.",
+      options: [
+        { title: "Their own machines", rec: true, media: {img: I('kart_a')}, meta: ["Locals race what they brought to the fair. The show races cars taken off its rides", "Matte and dusty against glossy and lit, an orange triangle against a row of bulbs. You tell the crews apart at a glance. Sketch"] },
+        { title: "Ride cars on one frame (now)", media: {img: I('hero_a')}, meta: ["Every driver bolts a ride car onto the same go-kart frame", "The plan today. All eight look like the show, so the locals lose their half. Sketch"] },
+        { title: "One kart, eight paint jobs", media: {img: I('kart_c')}, meta: ["Eight of the fair's own rental go-karts, told apart by color, flag and driver", "The cheapest: one model. The least character. Sketch"] } ] },
+    { id: "back", name: "What rides on the back", sub: "You look at the back of a kart all race. The plan tells drivers apart by hat, color and pattern alone.",
+      options: [
+        { title: "A passenger that faces you", rec: true, media: {img: I('back_a')}, meta: ["Something alive or loose rides on the back and looks at you: a rabbit, a dog, a goldfish, a strip of tickets", "It ducks when a shot comes and cheers when you pass. Every kart gets a face from behind. Sketch"] },
+        { title: "Exhibitor numbers", media: {img: I('back_b')}, meta: ["A number card on the driver's back and on the kart, like a livestock show", "The clearest label. It matches the small map and the result board. No life in it. Sketch"] },
+        { title: "Hat, color and pattern (now)", media: {img: I('back_c')}, meta: ["Nothing on the back. The driver's shape and shirt do the work", "The safe pick and the cheapest. Sketch"] } ] },
+    { id: "motion", name: "Animation style", sub: "How karts and drivers move. Every preview plays the same six seconds: drive, hop, drift left, boost. Kenzie's pedal tractor is on the left and Tilt's tub is on the right.",
+      options: [
+        { title: "Machine motion", rec: true, media: {draw: 'a_machine'}, meta: ["Each kart moves like the machine it is. The pedal tractor sways with her knees. The tub swivels in a drift. People stay stiff and heads ride on springs", "All code, no clips. It suits drivers with no bones and gives every kart its own move"] },
+        { title: "Snap poses", media: {draw: 'a_snap'}, meta: ["Drivers jump from one hand made pose to the next with nothing in between, like a flip card machine in a penny arcade", "The clearest on a small screen. Five poses a driver"] },
+        { title: "Rubber cartoon", media: {draw: 'a_rubber'}, meta: ["Everything squashes and stretches. Karts lean, bulge and spring", "The safe pick. What kart games usually do"] },
+        { title: "Loose and floppy", media: {draw: 'a_floppy'}, meta: ["Karts stay rigid. Arms, hair and ears trail behind every move", "The funniest. Every driver needs soft parts, so it is the most work"] } ] },
+    { id: "hit", name: "When you get hit", sub: "Every hit costs the same time. This picks only what it looks like. Each preview plays one hit on Chuy's bumper car.",
+      options: [
+        { title: "Tin target", rec: true, media: {draw: 'h_flip'}, meta: ["The driver drops flat like a shooting gallery target and a bell dings. The kart rolls on straight and slow. Then the driver springs back up", "The view never swings. The calmest on the eyes (G4.1)"] },
+        { title: "Spin out", media: {draw: 'h_spin'}, meta: ["The kart spins round twice", "The safe pick. What kart games do"] },
+        { title: "Shell off", media: {draw: 'h_pop'}, meta: ["The body jumps off the kart, bolts fly and it slams back on", "The biggest laugh. Works only if karts stay ride cars on one frame"] } ] },
+    { id: "speed", name: "How speed shows on the kart", sub: "The HUD has no speed readout. Streaks at the screen edges mark a boost in every option. Each preview goes slow, fast, then boost.",
+      options: [
+        { title: "The machine works harder", rec: true, media: {draw: 's_work'}, meta: ["Knees pump faster, the kart shakes and the bulbs chase faster and brighter", "Comes free with Machine motion. Each kart shows speed its own way, so you can read a rival too"] },
+        { title: "Wind", media: {draw: 's_wind'}, meta: ["Ears, pigtails and pennants spread and flap harder the faster you go", "The prettiest. Parts must spread sideways, since a tail that points at the camera does not show"] },
+        { title: "Screen only", media: {draw: 's_lines'}, meta: ["Streaks at the screen edges and dust off the back wheels. Nothing changes on the kart", "The safe pick. No work per driver"] } ] },
+    { id: "items", name: "Where items come from", sub: "At a real fair the game where every player wins is the duck pond. You pick a duck and the mark underneath sets your prize.",
+      options: [
+        { title: "The duck trough", rec: true, media: {img: I('item_a')}, meta: ["A shallow trough of ducks lies across the track. Drive through and a duck flips up to show your item underneath", "Blue water on orange clay shows from far off. The flip is the roulette. Sketch"] },
+        { title: "The balloon line", media: {img: I('item_b')}, meta: ["A line of balloons hangs across the track. Pop one and the tag inside is your item", "The best pop. Balloons hide the road behind them. Sketch"] },
+        { title: "Prize bags (now)", media: {img: I('shelf_3')}, meta: ["Striped paper bags float over the track", "The safe pick. Closest to what kart games do. Sketch"] } ] },
+    { id: "cups", name: "How the cups are named", sub: "Later work. Nothing here is built before the first track feels right (G4.13).",
+      options: [
+        { title: "Fair week", rec: true, media: {img: I('week_a')}, meta: ["Each cup is one night of fair week on the same grounds: set up night, kids' night, the big Saturday and tear down night", "The grounds change each night, so one set of tracks does more work. The last cup races through the show packing up. Sketch"] },
+        { title: "The route", media: {img: I('week_b')}, meta: ["Each cup is the next town on the show's season: a new fair in a new landscape", "The most variety and the most new art. The locals stay home, so it suits a cast that is all show. Sketch"] },
+        { title: "Ribbon cups (now)", media: {img: I('week_now')}, meta: ["White, Red and Blue Ribbon Cups, by difficulty", "The safe pick. At a real fair purple sits above blue, so the top cup should be purple. Sketch"] } ] }
+  ]
+};
+
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;e.onclick=()=>window.open(md.img,'_blank');c.appendChild(e)}
+    if(md.font){const e=document.createElement('div');e.className='fontbox';e.style.fontFamily=`'${md.font}',serif`;e.style.fontWeight=md.weight||400;e.textContent=NAME;const s=document.createElement('small');s.textContent=md.font;e.appendChild(s);c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.mock){const m=md.mock,e=document.createElement('div');e.className='mock';e.style.background=`linear-gradient(${m.sky},${m.ground})`;[['Go',1],['Class: County Fair',0],['Driver: Bev',0],['Settings',0]].forEach(([s,f])=>{const r=document.createElement('div');r.textContent=s;r.style.background=f?m.focus:m.panel;r.style.color=f?m.focusText:m.text;if(f)r.style.outline='3px solid '+m.ring;e.appendChild(r)});c.appendChild(e)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]=Object.assign(picks[q.id]||{},{q:q.name,o:o.title});draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
