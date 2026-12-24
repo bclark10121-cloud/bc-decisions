@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N68 campus ride: plan, look and sound</title>
+<style>
+@font-face{font-family:'Abril Fatface';src:url(fonts/abrilfatface.woff2) format('woff2')}
+@font-face{font-family:'Limelight';src:url(fonts/limelight.woff2) format('woff2')}
+@font-face{font-family:'Oleo Script';font-weight:700;src:url(fonts/oleoscript-bold.woff2) format('woff2')}
+:root{--bg:#1d1030;--card:#2b1a45;--line:#4a2f73;--ink:#f7f0e0;--mute:#c3b4d9;--acc:#f2b632}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header,main{margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:400 34px 'Abril Fatface',Georgia,serif;margin:0 0 6px}h2{font:700 21px Georgia,serif;margin:28px 0 0}h2.part{font:400 27px 'Abril Fatface',Georgia,serif;color:var(--acc);margin-top:42px;border-top:1px solid var(--line);padding-top:20px}
+p{margin:4px 0}.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.top{display:grid;grid-template-columns:minmax(280px,440px) 1fr;gap:18px;margin-top:16px}.top img{width:100%;border-radius:10px;cursor:zoom-in;display:block}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.strip figure{margin:0;background:var(--card);border-radius:10px;padding:8px}.strip figcaption{font-size:13px;line-height:1.4;margin-top:6px}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}th{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px;display:flex;flex-direction:column}.card.on{border-color:var(--acc)}.card .pick{margin-top:auto;align-self:flex-start}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0;font-size:15px}.meta{color:var(--mute);font-size:12.5px;line-height:1.4;margin-bottom:3px}
+.card img{width:100%;border-radius:7px;margin:5px 0;cursor:zoom-in}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:var(--line);color:var(--acc);font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px 'Segoe UI',sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--line);color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc)}
+.card.on .pick,#copy{background:var(--acc);color:#1d1030}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px 'Segoe UI',sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#150a24f2;border-top:1px solid var(--line);padding:12px 20px}.bar div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px}.spd.on{background:#6b46a3;color:var(--acc)}
+.live{position:relative}.live canvas{width:100%;aspect-ratio:16/9;border-radius:8px;margin:5px 0;display:block}.live:after{content:'\25CF  Moving preview';display:block;font:600 11px 'Segoe UI',sans-serif;color:var(--acc)}
+.icons{display:flex;gap:12px;align-items:flex-end}.icons img{border-radius:22%}.icons img:nth-child(1){width:128px}.icons img:nth-child(2){width:56px}.icons img:nth-child(3){width:28px}
+.fb{border-radius:8px;margin:6px 0;padding:26px 8px;text-align:center;background:#3a1f5d;color:#f2b632;font-size:36px;line-height:1.1}
+.mock{border-radius:8px;margin:6px 0;padding:14px}.mock div{border-radius:7px;padding:8px 12px;margin:6px 0;font:600 14px 'Segoe UI',sans-serif}
+.name{font:400 27px/1.1 'Abril Fatface',Georgia,serif;color:var(--acc);margin:8px 0}
+.sign{background:#3a1f5d;border:3px solid #f2b632;border-radius:8px;padding:8px 12px;margin:6px 0;font:600 13.5px Georgia,serif}
+#zoom{position:fixed;inset:0;background:#000d;display:none;overflow:auto;z-index:9;cursor:zoom-out;text-align:center}#zoom img{max-width:min(1500px,98vw);margin:12px auto;border-radius:8px}
+@media(max-width:760px){.top{grid-template-columns:1fr}header,main{padding-left:14px;padding-right:14px}}
+</style></head><body>
+<header><h1>Ride campus. Find things. Graduate.</h1>
+<p class="mute">The plan for the new campus game, then 20 quick picks. Nothing is built yet.</p>
+<div class="top"><div><img src="img/map.jpg" alt="Map of the real campus, stadium and downtown to scale"><p class="mute" style="font-size:12px">The real map, to scale. Click to enlarge. Map data &copy; OpenStreetMap contributors. The stadium is traced from October 2026 satellite pictures.</p></div>
+<div><div class="strip">
+<figure><img src="img/rides.jpg" alt="Three rides"><figcaption><b>Three rides, all open from the start.</b> Scooter for tight turns. Bike for distance and ramps. Board for stairs and downhill.</figcaption></figure>
+<figure><img src="img/squirrel.jpg" alt="Squirrel chase"><figcaption><b>Big squirrels chase you.</b> Get caught and one rides along for 8 seconds.</figcaption></figure>
+<figure><img src="img/lions.jpg" alt="Two lions"><figcaption><b>A lion and a lioness</b> live in the habitat by the plaza. He saves his one roar for your graduation.</figcaption></figure>
+<figure><img src="img/stadium.jpg" alt="The stadium"><figcaption><b>The new stadium</b> is the second area, with a game day.</figcaption></figure>
+<figure><img src="img/downtown.jpg" alt="Downtown"><figcaption><b>Historic downtown</b> is the third area, on an evening with no cars.</figcaption></figure>
+</div>
+<table><tr><th>Release</th><th>What you get</th></tr>
+<tr><td>0.1 to 0.3</td><td>Ride the campus. Find things. Earn 120 credit hours and graduate.</td></tr>
+<tr><td>0.4 to 0.6</td><td>Squirrels. The lions. The e-bike and e-skateboard.</td></tr>
+<tr><td>0.7 and 0.8</td><td>Four seasons, people to meet and 12 landmarks modeled from photos. This finishes the MVP.</td></tr>
+<tr><td>0.9 and 0.10</td><td>The stadium, then downtown.</td></tr></table>
+<div class="note">Pictures here are sketches for choosing a direction, not the game. Halls in them are stand-ins, not the real buildings. The music was picked from descriptions, so trust your ears. Skip any question you like. When you are done, press Copy my picks and paste it in the chat.</div>
+</div></div></header>
+<main id="main"></main><p class="mute" style="padding:0 28px 110px;font-size:12px;margin-top:-110px">Music clips: Nile's Blues, Porch Blues, Almost Bliss, Long Stroll, Matt's Blues and Sunshine (version 2) by Kevin MacLeod (incompetech.com), licensed <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Trimmed and leveled. Fonts: SIL Open Font License. Map data &copy; OpenStreetMap contributors, ODbL. Unofficial fan project, not tied to any school.</p><div id="zoom"><img alt=""></div>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+const I=n=>'img/'+n+'.jpg',A=n=>'audio/'+n+'.mp3',T=Math.PI*2;
+function el(g,x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,T);g.fill()}
+function tree(g,x,y,s){el(g,x+10*s,y+4*s,20*s,6*s,'#7fa860');g.fillStyle='#6a4632';g.fillRect(x-3*s,y-14*s,6*s,16*s);el(g,x,y-24*s,20*s,14*s,'#4f8a4a');el(g,x,y-33*s,15*s,11*s,'#69a35a');el(g,x,y-41*s,9*s,7*s,'#86bb70')}
+function hall(g,x,y,w,h){g.fillStyle='#a8553f';g.fillRect(x,y,w,h);g.fillStyle='#8f4533';g.fillRect(x,y+h*.48,w,3);g.fillStyle='#cfe6f2';for(let i=0;i<8;i++)for(let r=0;r<2;r++){const u=x+8+i*(w-22)/7;if(Math.abs(u+3-x-w/2)>w*.17)g.fillRect(u,y+8+r*h*.5,6,h*.24)}g.fillStyle='#f2e9d2';g.beginPath();g.moveTo(x+w*.32,y);g.lineTo(x+w/2,y-h*.3);g.lineTo(x+w*.68,y);g.fill();for(let i=0;i<4;i++)g.fillRect(x+w*(.34+i*.1),y,5,h)}
+function rider(g,x,y,d,s){g.save();g.translate(x,y);g.scale(d*s,s);el(g,0,1,15,3,'#0003');g.strokeStyle='#5b2e91';g.lineWidth=3;g.beginPath();g.moveTo(-10,-3);g.lineTo(10,-3);g.lineTo(13,-24);g.stroke();el(g,-10,-2,3,3,'#f2b632');el(g,11,-2,3,3,'#f2b632');g.fillStyle='#3b3a55';g.fillRect(-3,-16,5,13);g.fillStyle='#5b2e91';g.fillRect(-5,-29,9,14);g.fillStyle='#f2b632';g.fillRect(-10,-28,6,11);el(g,0,-34,5,5,'#b77b56');g.fillStyle='#f2b632';g.beginPath();g.arc(0,-35,5.5,Math.PI,T);g.fill();g.restore()}
+function squir(g,x,y,d,s,t){const b=Math.abs(Math.sin(t*9))*5;g.save();g.translate(x,y-b);g.scale(d*s,s);el(g,0,b+1,9,2.5,'#0003');el(g,-10,-15,5,13,'#8c7b6b');el(g,0,-8,8,8,'#8c7b6b');el(g,2,-6,4,5,'#f2e9d2');el(g,6,-16,5,5,'#8c7b6b');el(g,8,-17,1,1,'#000');g.restore()}
+function ttl(g,w,y,c){g.fillStyle=c;g.font="400 40px 'Abril Fatface',Georgia";g.textAlign='center';g.fillText('One Good Roar',w/2,y)}
+const SCENES={
+laps(g,t,w,h){g.fillStyle='#cfe6f2';g.fillRect(0,0,w,h);g.fillStyle='#9cc27a';g.fillRect(0,88,w,h);g.fillStyle='#8fb76d';for(let i=0;i<8;i+=2)g.fillRect(i*62,88,62,h);hall(g,150,40,180,56);tree(g,60,120,1.1);tree(g,425,122,1.2);el(g,w/2,190,190,66,'#b5644c');el(g,w/2,190,186,63,'#a8553f');const a=t*T/10,q=a-.95,P=u=>[w/2+Math.cos(u)*150,190+Math.sin(u)*48];
+const D=()=>{el(g,w/2,190,92,30,'#c9c2b2');el(g,w/2,186,84,25,'#7fb6d8');g.fillStyle='#d8d2c4';g.fillRect(w/2-6,160,12,24);el(g,w/2,160,26,7,'#d8d2c4');for(let i=0;i<12;i++){const k=(t*1.1+i/12)%1,v=i*T/12;el(g,w/2+Math.cos(v)*k*46,156-Math.sin(k*3.1)*26+k*26,2,2.4,'#fff')}};
+const m=[[a,1],[q,0]],f=u=>Math.sin(u)<0,R=([u,r])=>{const[x,y]=P(u),d=-Math.sin(u)>0?1:-1,s=.9+.25*Math.sin(u);r?rider(g,x,y,d,s*1.15):squir(g,x,y,d,s*1.15,t)};m.filter(z=>f(z[0])).forEach(R);D();m.filter(z=>!f(z[0])).forEach(R);ttl(g,w,34,'#3a1f5d')},
+shadow(g,t,w,h){g.fillStyle='#f7c99b';g.fillRect(0,0,w,h);g.fillStyle='#a9c25a';g.fillRect(0,110,w,h);const p=(t%12)/12,a=Math.PI*(.08+.84*p);el(g,60+360*(1-p),95-60*Math.sin(p*Math.PI),16,16,'#fff2c4');g.save();g.translate(240,150);g.fillStyle='#6b7f3a';g.beginPath();g.moveTo(-14,0);g.lineTo(Math.cos(a)*230-10,Math.sin(a)*100);g.lineTo(Math.cos(a)*230+16,Math.sin(a)*100+4);g.lineTo(14,0);g.fill();g.restore();g.fillStyle='#a8553f';g.fillRect(226,40,28,112);g.fillStyle='#3a1f5d';g.fillRect(231,54,18,28);el(g,240,70,6,8,'#f2b632');g.fillStyle='#4a3550';g.beginPath();g.moveTo(220,42);g.lineTo(240,8);g.lineTo(260,42);g.fill();tree(g,70,150,1.3);tree(g,410,146,1.2);rider(g,(t*30)%560-40,235,1,1.3);ttl(g,w,262,'#3a1f5d')},
+yawn(g,t,w,h){g.fillStyle='#cfe6f2';g.fillRect(0,0,w,h);g.fillStyle='#9cc27a';g.fillRect(0,130,w,h);tree(g,80,150,2.2);g.fillStyle='#d8c49a';g.beginPath();g.roundRect(120,190,290,60,16);g.fill();const c=(t%8)/8,o=c>.4&&c<.75?Math.sin((c-.4)/.35*Math.PI):0,y=-o*8;el(g,330,182,52,20,'#e3b877');el(g,378,170,15,14,'#e3b877');g.strokeStyle='#e3b877';g.lineWidth=5;g.beginPath();g.moveTo(284,186);g.quadraticCurveTo(268,215,272+Math.sin(t*2)*14,232);g.stroke();el(g,210,182,62,24,'#d9a55b');g.save();g.translate(170,146+y);for(let i=0;i<11;i++)el(g,Math.cos(i*T/11)*30,Math.sin(i*T/11)*30,14,14,'#5a3524');el(g,0,0,27,28,'#d9a55b');g.strokeStyle='#3b2a33';g.lineWidth=2.5;for(const s of[-1,1]){g.beginPath();g.moveTo(s*15,-5);g.lineTo(s*6,-4);g.stroke()}el(g,0,5,5,3.5,'#3b2a33');el(g,0,15+o*3,4+o*7,1.5+o*10,'#6b2433');g.restore();ttl(g,w,36,'#3a1f5d')}};
+const font=(f,w)=>`<div class="fb" style="font-family:'${f}';font-weight:${w}">One Good Roar</div>`;
+const mock=(bg,a,b,c,d)=>`<div class="mock" style="background:${bg}"><div style="background:${a};color:${b}">Continue</div><div style="background:${c};color:${d}">Journal&nbsp;&nbsp;12 of 48</div></div>`;
+const QS=[
+{part:'The plan',id:'name',name:'Game name',sub:'Checked on Steam, itch.io, Google Play and the web on December 24. No exact match for any of these. No trademark search yet. Also clear, write one in the notes if you like it: Mane Campus, Pride of the Quad, Summa Cum Roar, Pomp and Circuit, Squirrel Advisory.',options:[
+{title:'One Good Roar',rec:1,html:'<div class="name">One Good Roar</div>',meta:['The lion has never roared. He saves it for the day you graduate.','The name is the ending of the game.']},
+{title:'Big Cat on Campus',html:'<div class="name">Big Cat on Campus</div>',meta:['A play on "big man on campus". Funny and easy to remember.','Sounds like you play the lion.']},
+{title:'Summa Cum Lion',html:'<div class="name">Summa Cum Lion</div>',meta:['The best pun. Graduation and lion in one line.','Some people will not know the Latin.']},
+{title:'Still Undeclared',html:'<div class="name">Still Undeclared</div>',meta:['Not a lion name. You never picked a major, so the game picks one from what you find.','Dry and a little grown up.']}]},
+{id:'places',name:'Real names or invented names',sub:'The map stays accurate either way. The school asks for permission before commercial use of its name or marks. Purple, gold, lions and this layout still point to the real school, so ask it first before a paid or Play Store release.',options:[
+{title:'Real streets, invented school',rec:1,html:'<div class="sign">Court Street<br>Pinewood State<br>The Castle Hall</div>',meta:['City streets and public history stay real. The college and its halls get new names.','Locals still know it at once.']},
+{title:'All real names',html:'<div class="sign">Court Street<br>University of North Alabama<br>Wesleyan Hall</div>',meta:['The most charm for students and alumni. Best chance on the campus globe.','Best with written permission. Every fact needs a check.']},
+{title:'All invented names',html:'<div class="sign">Main Street<br>Pinewood State<br>The Castle Hall</div>',meta:['The lowest risk and free to joke.','Loses the hometown pull.']}]},
+{id:'mvp',name:'How big is the first version',sub:'The gold line is the ground you can ride. The stadium and downtown follow as areas two and three in every option but the large one.',options:[
+{title:'Medium: the campus core',rec:1,media:{img:I('mvp_m')},meta:['About 30 halls, 5 miles of walks, 48 finds, all four years.','Has lions, squirrels and three rides. Stadium lights on the skyline.']},
+{title:'Small: the main quad',media:{img:I('mvp_s')},meta:['12 finds, freshman year only, scooter only.','Fastest to play. Cannot show if graduating feels good.']},
+{title:'Large: core plus stadium',media:{img:I('mvp_l')},meta:['About 75 finds. The stadium is in from the start.','A longer wait, and it breaks your one area first rule.']}]},
+{id:'grad',name:'How you level up and graduate',sub:'A real degree takes 120 credit hours. So does this one. Your diploma names a major based on what you found most.',options:[
+{title:'Years open new finds',rec:1,meta:['Each find is one 3 hour course. Sophomore at 30, junior at 60, senior at 90.','Every year brings a new season and 12 new finds on ground you already know.','All ground and all rides stay open. Needs your okay to bend the "levels never lock content" rule.']},
+{title:'Everything open at once',meta:['All 48 finds from the start. The year is only a title.','No rule to bend. Leveling up means less.']},
+{title:'A class schedule',meta:['Five classes a term in five real halls. Ride to each one.','Feels like college. Feels more like errands.']}]},
+{id:'squirrel',name:'When a squirrel catches you',sub:'You can always set squirrels to Chase, Follow or Off.',options:[
+{title:'It hitches a ride',rec:1,media:{img:I('squirrel')},meta:['It sits on your handlebars for 8 seconds, rings your bell and hops off.','You ride a little slower. You lose nothing.']},
+{title:'It takes a snack',meta:['It grabs a pecan you carry. With none, it takes your hat to its tree.','A small fetch to get it back.']},
+{title:'You chase it back',meta:['Now you are it. Follow it home for a bonus.','More game, less calm.']}]},
+{id:'stage',name:'Where you graduate',options:[
+{title:'Ride to the plaza fountain',rec:1,meta:['Everyone you met lines the walk. The squirrels sit still for once.','The lion habitat is right there, so the roar lands.']},
+{title:'The outdoor amphitheater',meta:['White columns and a lawn bowl. Cross the stage in cap and gown.','A short ride from the lions.']},
+{title:'The auditorium',meta:['Where the real ceremony happens.','Indoors, so it needs a room built and the lions are far off.']}]},
+{id:'lions',name:'Names for the lions',options:[
+{title:'Court and Cypress',rec:1,meta:['Two real streets that run side by side and never cross.','The habitat is the only place they meet.']},
+{title:'Dean and Honor',meta:['He runs the place. She earned it.','Says college right away.']},
+{title:'Major and Magnolia',meta:['A college word and a Southern tree.','The friendliest pair.']}]},
+{part:'The look',id:'icon',name:'App icon',sub:'Shown big, at home screen size and tiny.',options:[
+{title:'The tired lion',rec:1,icon:'icon_lion',meta:['A lion on the handlebars with an 8 AM class.','Fits a lion name.']},
+{title:'The passenger',icon:'icon_a',meta:['The squirrel that hitched a ride.']},
+{title:'Cap on the bars',icon:'icon_b',meta:['Says scooter and graduation at once.']}]},
+{id:'hero',name:'Your rider',sub:'You can change hair, skin, clothes and helmet in the game.',options:[
+{title:'Backpack first',rec:1,media:{img:I('hero_a')},meta:['The big backpack faces the camera. Every level adds a patch or a charm to it.']},
+{title:'Sign figure',media:{img:I('hero_b')},meta:['Like the person on a campus sign. Very simple.']},
+{title:'Lanky student',media:{img:I('hero_c')},meta:['Closest to real proportions. More work to animate.']}]},
+{id:'scene',name:'Start screen',sub:'Rough moving sketches.',options:[
+{title:'Laps of the fountain',rec:1,media:{draw:'laps'},meta:['The rider circles the fountain with a squirrel right behind.']},
+{title:'The long shadow',media:{draw:'shadow'},meta:['The bell tower shadow sweeps the lawn like a clock hand.']},
+{title:'The yawn',media:{draw:'yawn'},meta:['The lion yawns. The lioness flicks her tail.']}]},
+{id:'colors',name:'Purple and gold menus',sub:'Three ways to use your colors.',options:[
+{title:'Deep purple, gold letters',rec:1,html:mock('#3a1f5d','#f2b632','#2a1445','#2a1445','#fbe3a1'),meta:['Menus look like cast metal markers. Found things turn gold.']},
+{title:'Gold ground, purple letters',html:mock('#f2b632','#3a1f5d','#fbe3a1','#fbe3a1','#3a1f5d'),meta:['Bright and loud. Harder on the eyes at night.']},
+{title:'Cream paper, purple and gold trim',html:mock('#f7f0e0','#5b2e91','#fff','#f2b632','#2a1445'),meta:['Soft, like a diploma. The colors speak more quietly.']}]},
+{id:'font',name:'Title font',options:[
+{title:'Abril Fatface',rec:1,html:font('Abril Fatface',400),meta:['A diploma and newspaper face.']},
+{title:'Limelight',html:font('Limelight',400),meta:['Like the old theatre sign downtown.']},
+{title:'Oleo Script',html:font('Oleo Script',700),meta:['Like a felt pennant. The friendliest.']}]},
+{id:'art',name:'Art style',options:[
+{title:'The visitor map',rec:1,media:{img:I('art_a')},meta:['A campus map you ride inside. Clean and bright.','Finds are easy to spot. Should run fastest on phones.']},
+{title:"Five o'clock",media:{img:I('art_b')},meta:['One golden hour that never ends. The prettiest light.','Dark shade can hide finds.']},
+{title:'Tinted postcard',media:{img:I('art_c')},meta:['An old hand colored postcard.','The brick turns salmon pink.']}]},
+{id:'shelf',name:'Game Shelf picture',sub:'The final one will be a real gameplay shot of this moment.',options:[
+{title:'The chase',rec:1,media:{img:I('squirrel')},meta:['Tells the joke in one look.']},
+{title:'The lions',media:{img:I('lions')},meta:['Fits a lion name.']},
+{title:'The plaza',media:{img:I('art_a')},meta:['Shows the campus and the ride.']}]},
+{part:'Sound and feel',id:'title',name:'Start screen music',sub:'Slow blues, because this town has deep roots in it. All by Kevin MacLeod, free with credit.',options:[
+{title:"Nile's Blues",rec:1,media:{audio:A('niles_blues')},meta:['Slow sway with organ and guitar.']},
+{title:'Porch Blues',media:{audio:A('porch_blues')},meta:['Guitar, harmonica and piano. Quieter.']},
+{title:'Almost Bliss',media:{audio:A('almost_bliss')},meta:['Bright and easy. The safe one.']}]},
+{id:'play',name:'Riding music',options:[
+{title:'Long Stroll',rec:1,media:{audio:A('long_stroll')},meta:['Brushed drums and a soft horn. A little funny.']},
+{title:"Matt's Blues",media:{audio:A('matts_blues')},meta:['Bouncier, with harmonica.']},
+{title:'Sunshine',media:{audio:A('sunshine_ver_2')},meta:['Piano and guitar. The safe one.']}]},
+{id:'sfx',name:'Sound effects',sub:'Rough reels made in code: click, bell, motor, hop, find, squirrel and new year.',options:[
+{title:'Bells',rec:1,media:{audio:A('sfx_bells')},meta:['Bike bells and tower bells. Each find is the next note.']},
+{title:'Band room',media:{audio:A('sfx_band')},meta:['Glockenspiel, brass and a trombone slide for squirrels.']},
+{title:'Studio keys',media:{audio:A('sfx_keys')},meta:['Electric piano and guitar.']}]},
+{id:'controls',name:'Phone steering',sub:'Xbox and keyboard work in every option.',options:[
+{title:'Drag to steer',rec:1,meta:['Slide your left thumb. Go, Brake, Hop and Bell sit on the right.','Same as your other games. Tilt can come later as a setting.']},
+{title:'Tilt to steer',meta:['Turn the phone like handlebars.','Fun, but some browsers ask for permission first.']},
+{title:'Tap a place',meta:['Tap the map and the ride goes there.','The calmest. The biggest build and the least riding.']}]},
+{id:'tag',name:'Tagline',options:[
+{title:'Four years, two lions, one good roar.',rec:1,meta:['Works best with One Good Roar.']},
+{title:'Get chased a little. Graduate anyway.',meta:['Works with any name.']},
+{title:'Ride around until something sticks.',meta:['Works best with Still Undeclared.']}]},
+{id:'next',name:'After the first version',options:[
+{title:'Stadium, then downtown',rec:1,media:{img:I('stadium')},meta:['The stadium sits right across Pine Street. One big thing to build.']},
+{title:'Downtown, then stadium',media:{img:I('downtown')},meta:['More to explore. Many more buildings, so a longer wait.']}]}];
+const $=s=>document.querySelector(s),picks={},label='N68 campus ride picks';
+for(const q of QS){
+ if(q.part){const h=document.createElement('h2');h.className='part';h.textContent=q.part;$('#main').appendChild(h)}
+ const s=document.createElement('section');s.innerHTML='<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>';
+ s.querySelector('h2').textContent=q.name;s.querySelector('p').textContent=q.sub||'';s.querySelector('textarea').setAttribute('aria-label','Notes: '+q.name);
+ q.options.forEach((o,i)=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="opt">Option ${'ABCD'[i]}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;c.querySelector('h3').textContent=o.title;
+  if(o.html)c.insertAdjacentHTML('beforeend',o.html);
+  if(o.icon)c.insertAdjacentHTML('beforeend',`<div class="icons">${`<img src="${I(o.icon)}" alt="${o.title}">`.repeat(3)}</div>`);
+  const m=o.media||{};
+  if(m.img){const e=document.createElement('img');e.src=m.img;e.alt=o.title;c.appendChild(e)}
+  if(m.draw){const w=document.createElement('div');w.className='live';w.innerHTML=`<canvas width="480" height="270" data-draw="${m.draw}"></canvas>`;c.appendChild(w)}
+  if(m.audio){const e=document.createElement('audio');e.src=m.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+  for(const x of o.meta||[]){const d=document.createElement('div');d.className='meta';d.textContent=x;c.appendChild(d)}
+  const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';b.setAttribute('aria-label','Pick '+o.title);c.appendChild(b);
+  b.onclick=()=>{s.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={...picks[q.id],o:o.title};draw()};
+  s.querySelector('.grid').appendChild(c)});
+ s.querySelector('textarea').oninput=e=>{picks[q.id]={...picks[q.id],n:e.target.value};draw()};$('#main').appendChild(s)}
+document.addEventListener('click',e=>{if(e.target.matches('.top img,.card img')){$('#zoom img').src=e.target.src;$('#zoom').style.display='block'}});$('#zoom').onclick=()=>$('#zoom').style.display='none';addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoom').style.display='none'});
+const seen=new Set(),io=new IntersectionObserver(a=>a.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));document.querySelectorAll('canvas').forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>document.querySelectorAll('audio').forEach(o=>{if(o!==e.target)o.pause()}),true);
+const has=p=>p&&(p.o||(p.n||'').trim());
+function text(){return label+': '+QS.filter(q=>has(picks[q.id])).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick').replace(/\.$/,'')+((p.n||'').trim()?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=QS.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${QS.length} picked`+(n<QS.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(text());b.textContent='Copied'}catch(x){prompt('Copy this text',text())}setTimeout(()=>b.textContent='Copy my picks',1800)};
+</script></body></html>
