@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.5.1: herding staffs</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';display:inline-block;margin:-2px 0 6px;font:600 11px Inter,sans-serif;color:#a9a2b8;background:#2e2a40;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const IM={};['bg.jpg','s_idle.webp','s_throw.webp','s_heavy.webp','grazer.webp','shot.webp','through.webp','fan.webp','bola.webp','sweep.webp','potion_health.webp','potion_mana.webp'].forEach(n=>{const i=new Image();i.src='img/'+n;IM[n.split('.')[0]]=i});
+const HD={"idle":[[[91,80],[92,80],[92,81],[92,81],[91,81],[91,81]],[[82,73],[83,74],[83,74],[83,74],[83,74],[83,74]],[[86,65],[86,66],[86,66],[87,66],[87,66],[87,66]],[[101,61],[100,61],[100,61],[101,62],[101,62],[101,62]],[[117,63],[116,63],[116,63],[116,64],[117,64],[117,64]],[[126,70],[125,70],[125,70],[125,70],[125,71],[125,71]],[[122,78],[122,78],[122,78],[121,78],[121,79],[121,79]],[[107,82],[108,82],[108,82],[107,83],[107,83],[107,83]]],"throw":[[[86,34],[90,32],[98,46],[108,71],[106,111],[82,65]],[[108,31],[97,27],[89,42],[87,68],[87,108],[100,60]],[[128,37],[108,27],[89,35],[76,59],[78,100],[119,62]],[[134,48],[117,30],[98,31],[81,48],[84,90],[130,71]],[[122,58],[118,36],[110,31],[100,42],[102,85],[126,81]],[[100,61],[111,40],[119,35],[121,45],[121,88],[108,86]],[[80,55],[100,41],[119,42],[132,55],[130,97],[89,84]],[[74,44],[91,37],[110,46],[127,65],[124,107],[78,75]]],"heavy":[[[79,61],[78,60],[80,48],[79,42],[84,79],[83,78],[81,70],[86,79]],[[60,47],[58,45],[66,35],[66,28],[64,67],[88,70],[89,62],[80,70]],[[66,30],[66,28],[74,21],[75,15],[67,51],[103,66],[106,60],[87,62]],[[95,20],[96,18],[99,14],[101,8],[92,41],[118,69],[122,64],[104,58]],[[129,23],[130,22],[128,18],[129,13],[124,43],[125,76],[127,72],[122,62]],[[148,37],[150,37],[142,30],[142,26],[144,55],[120,84],[119,80],[128,70]],[[142,54],[142,54],[134,44],[133,40],[141,71],[105,88],[102,83],[121,79]],[[113,64],[112,64],[109,52],[107,46],[116,81],[90,85],[86,79],[104,82]]]};
+const INK='#1b1712',Z=.75,ok=i=>i&&i.complete&&i.naturalWidth;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+function bg(g){if(ok(IM.bg))g.drawImage(IM.bg,0,0,480,270);else{g.fillStyle='#5f8f3a';g.fillRect(0,0,480,270)}}
+function sh(g,x,y,w){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,w,w*.42,0,0,7);g.fill()}
+function toad(g,x,y,hop,flash,al){g.save();g.globalAlpha=al==null?1:Math.max(0,al);sh(g,x,y,24);const i=IM.grazer,p=hop>.15?1:0,dy=hop*9;
+ if(ok(i)){if(flash)g.filter='brightness(3) saturate(0)';g.drawImage(i,p*112,4*104,112,104,x-37,y-53-dy,75,69)}g.restore()}
+function line(g,pts,c,w){g.lineCap='round';g.lineJoin='round';for(const [cc,ww] of [[INK,w+4],[c,w]]){g.strokeStyle=cc;g.lineWidth=ww;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}}
+function stars(g,x,y,t){for(let i=0;i<3;i++){const a=t*5+i*2.1;g.fillStyle='#ffe38a';g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.arc(x+Math.cos(a)*15,y-50+Math.sin(a)*5,3.5,0,7);g.fill();g.stroke()}}
+function arrow(g,x,y,a){g.save();g.translate(x,y);g.rotate(a);line(g,[[-24,0],[20,0]],'#d9c08c',4);g.fillStyle='#b8521f';g.strokeStyle=INK;g.lineWidth=2;g.fillRect(-28,-5,12,10);g.strokeRect(-28,-5,12,10);g.fillStyle='#8a939b';g.beginPath();g.moveTo(30,0);g.lineTo(17,-6);g.lineTo(17,6);g.closePath();g.fill();g.stroke();g.restore()}
+// the staff: a crook through the point p, angle a on the ground, R to the tip, B to the foot
+function crook(g,p,a,R,B,lift){const c=Math.cos(a),s=Math.sin(a)*.6,l=lift||0,tip=[p[0]+c*R,p[1]+s*R-l],ft=[p[0]-c*B,p[1]-s*B+l*.4],q=Math.atan2(tip[1]-ft[1],tip[0]-ft[0]),h=[];
+ for(let i=0;i<=8;i++){const u=q-1.57+i/8*3.7;h.push([tip[0]+Math.cos(q+1.57)*9+Math.cos(u)*9,tip[1]+Math.sin(q+1.57)*9+Math.sin(u)*9])}
+ line(g,[ft,tip,...h],'#e6cf9c',4.5);line(g,[[mix(ft[0],tip[0],.42),mix(ft[1],tip[1],.42)],[mix(ft[0],tip[0],.58),mix(ft[1],tip[1],.58)]],'#b8521f',4.5)}
+function trail(g,x,y,R,a0,a1,al){g.save();g.globalAlpha=al;g.fillStyle='#fff6ea';g.beginPath();const n=16;for(let i=0;i<=n;i++){const a=mix(a0,a1,i/n);g.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R*.6)}for(let i=n;i>=0;i--){const a=mix(a0,a1,i/n),r=R*mix(.92,.62,i/n);g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.6)}g.closePath();g.fill();g.restore()}
+// her: anim n, row k (0 faces down right, then clockwise), frame f. st = [angle, tip, foot, lift], over = staff in front
+function her(g,x,y,n,k,f,st,over){sh(g,x,y,17);const i=IM['s_'+n],h=HD[n][k][f],p=[x+(h[0]-104)*Z,y+(h[1]-110)*Z];if(st&&!over)crook(g,p,...st);if(ok(i))g.drawImage(i,f*208,k*152,208,152,x-104*Z,y-110*Z,208*Z,152*Z);if(st&&over)crook(g,p,...st);return p}
+const rest=[-1.75,30,34,22],hop=(t,i)=>Math.max(0,Math.sin(t*5+i*1.7));
+const byY=(g,l)=>l.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
+function num(g,s,x,y,k){if(k<0||k>1)return;g.save();g.globalAlpha=1-k*k;g.font='700 20px "Segoe UI",Arial,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle=INK;g.strokeText(s,x,y-46-k*22);g.fillStyle='#ffe38a';g.fillText(s,x,y-46-k*22);g.restore()}
+// a swing from angle a0 to a1: d seconds
+const SW=(t,s,d)=>(t-s)/d;
+const HX=200,HY=158;
+const SCENES={
+ wide(g,T){const t=T%4.4;bg(g);const P=[[272,158],[250,204],[282,118]],far=[[372,148],[404,196]];const h=[.75,2.05];const l=[];
+  P.forEach((p,i)=>{let k=0,fl=0,dead=1;h.forEach((s,n)=>{const q=s+i*.05;if(t>q){k+=ease((t-q)/.25)*(n?26:14);fl=fl||t<q+.12;if(n)dead=1-(t-q-.3)*2.5}});const dx=(p[0]-HX)/80,dy=(p[1]-HY)/80;const x=p[0]+dx*k,y=p[1]+dy*k;l.push([y,()=>{toad(g,x,y,t>.75?0:hop(t,i),fl,dead);h.forEach((s,n)=>num(g,n?'11':'10',x,y,(t-s-i*.05)/.7))}])});
+  far.forEach((p,i)=>{const x=p[0]-Math.min(t,3.6)*9;l.push([p[1],()=>toad(g,x,p[1],hop(t,i+4),0,t>4?1-(t-4)*3:1)])});
+  l.push([HY,()=>{let s=h.find(s=>t>s-.4&&t<s+.45);if(s==null){her(g,HX,HY,'idle',7,Math.floor(t*4)%6,rest,1);return}const q=ease((t-s+.14)/.3),a=mix(-1.75,1.55,q),f=Math.min(7,Math.max(0,Math.floor((t-s+.4)*10)));if(q>.05&&t<s+.32)trail(g,HX+6,HY-26,98,Math.max(-1.75,a-1.5),a,.75*(1-Math.max(0,(t-s-.1)/.22)));her(g,HX,HY,'heavy',7,f,[a,72,30,0],1)}]);byY(g,l)},
+ combo(g,T){const t=T%4.6;bg(g);const P=[[268,170],[262,128],[318,152],[300,204]];const l=[],h=[.6,1.15,1.95];
+  P.forEach((p,i)=>{let k=0,fl=0,al=1;const x0=p[0],y0=p[1];if(i==0&&t>.6)k+=ease((t-.6)/.2)*8;if(i==0&&t>1.15)k+=ease((t-1.15)/.2)*8;if(i==0)fl=(t>.6&&t<.7)||(t>1.15&&t<1.25);if(t>1.95){k+=ease((t-1.95)/.3)*34;fl=t<2.08;if(i<2)al=1-(t-2.4)*2.5}const dx=(x0-HX)/90,dy=(y0-HY)/90,x=x0+dx*k,y=y0+dy*k;
+   l.push([y,()=>{toad(g,x,y,t>1.95?(t>3.4?hop(t,i):0):hop(t,i),fl,t>4.3?1-(t-4.3)*4:al);if(t>2.2&&t<3.4&&i>1)stars(g,x,y,t);if(!i){num(g,'6',x,y,(t-.6)/.6);num(g,'6',x,y,(t-1.15)/.6)}num(g,'14',x,y,(t-1.95)/.7)}])});
+  l.push([HY-60,()=>{if(t>1.95&&t<2.4){const r=(t-1.95)/.45;g.strokeStyle='rgba(255,246,234,'+(1-r)+')';g.lineWidth=7;g.beginPath();g.ellipse(268,HY,110*r,62*r,0,0,7);g.stroke()}}]);
+  l.push([HY,()=>{const n=t<.95&&t>.3?0:t<1.5&&t>=.95?1:t>=1.5&&t<2.5?2:-1;if(n<0){her(g,HX,HY,'idle',7,Math.floor(t*4)%6,rest,1);return}
+   if(n<2){const s=h[n],q=ease((t-s+.12)/.22),a=n?mix(1.2,-1.1,q):mix(-1.2,1.1,q);if(q>.05&&t<s+.2)trail(g,HX+6,HY-26,88,n?Math.min(1.2,a+1.1):Math.max(-1.2,a-1.1),a,.6);her(g,HX,HY,'throw',7,Math.min(5,Math.max(0,Math.floor((t-s+.3)*11))),[a,64,30,0],1)}
+   else{const q=ease((t-1.8)/.15);her(g,HX,HY,'heavy',7,Math.min(7,Math.max(0,Math.floor((t-1.55)*10))),[mix(-1.9,0,q),70,28,mix(52,-22,q)],1)}}]);byY(g,l)},
+ poke(g,T){const t=T%3.4;bg(g);const P=[[296,158],[352,158],[318,212],[330,104]],h=[.7,1.6,2.5],l=[];
+  P.forEach((p,i)=>{let k=0,fl=0,al=1;if(i<2)h.forEach((s,n)=>{if(t>s+i*.04){k+=ease((t-s)/.2)*7;fl=fl||t<s+.13;if(n==2)al=1-(t-s-.2)*3}});const x=p[0]+k,y=p[1];l.push([y,()=>{toad(g,x,y,i<2&&t>.7?0:hop(t,i),fl,t>3.2?0:al);if(i<2)h.forEach(s=>num(g,'8',x,y,(t-s)/.6))}])});
+  l.push([HY+1,()=>{const s=h.find(s=>t>s-.3&&t<s+.4);if(s==null){her(g,HX,HY,'idle',7,Math.floor(t*4)%6,rest,1);return}const d=t<s?ease((t-s+.12)/.12):1-ease((t-s-.08)/.3);if(d>.5){g.save();g.globalAlpha=.6*d;g.strokeStyle='#fff6ea';g.lineWidth=10;g.beginPath();g.moveTo(HX+60,HY-22);g.lineTo(HX+128,HY-22);g.stroke();g.restore()}her(g,HX,HY,'throw',7,Math.min(5,Math.max(0,Math.floor((t-s+.3)*8))),[.02,mix(38,122,d),mix(60,10,d),0],1)}]);byY(g,l)},
+ s_full(g,T){const t=T%4;bg(g);const s=1,P=ring8(),l=[],x0=240,y0=158;
+  P.forEach((p,i)=>{const q=s+((p.a+3.14)/6.28)*.45,k=t>q?ease((t-q)/.35)*46:0,x=x0+Math.cos(p.a)*(p.r+k),y=y0+Math.sin(p.a)*(p.r+k)*.62;l.push([y,()=>{toad(g,x,y,t>q?(t>2.9?hop(t,i):0):hop(t,i),t>q&&t<q+.12,i%3==0&&t>q+.4?1-(t-q-.4)*2.5:t>3.7?1-(t-3.7)*3.5:1);if(t>q+.35&&t<2.9&&i%3)stars(g,x,y,t);num(g,'15',x,y,(t-q)/.7)}])});
+  l.push([y0,()=>{const q=(t-s)/.45;if(q<-.4||q>1.5){her(g,x0,y0,'idle',0,Math.floor(t*4)%6,rest,1);return}const u=Math.max(0,Math.min(1,q)),a=-3.14+u*6.28;if(q>0&&q<1.4)trail(g,x0,y0-22,104,Math.max(-3.14,a-3.4),a,.75*(q>1?Math.max(0,1-(q-1)*2.5):1));const k=((Math.round((a-.55)/(Math.PI/4))%8)+8)%8;her(g,x0,y0,'heavy',k,4,[a,78,30,0],Math.sin(a)>-.3)}]);byY(g,l)},
+ s_spin(g,T){const t=T%5;bg(g);const s=.7,e=3.7,w=ease((t-s)/(e-s)),cx=mix(110,350,w),cy=mix(120,190,w),l=[];
+  [[190,120],[210,176],[262,138],[300,206],[352,150],[250,214],[420,190]].forEach((p,i)=>{const near=s+(p[0]-150)/240*(e-s)*.93,hit=t>near&&t>s,k=hit?ease((t-near)/.4)*24:0,x=p[0]+k,y=p[1]+(i%2?1:-1)*k*.6;l.push([y,()=>{toad(g,x,y,hop(t,i),hit&&((t-near)%.36<.1)&&t<near+.75,hit&&i!=6?1-(t-near-.7)*2.5:t>4.7?1-(t-4.7)*4:1);for(let n=0;n<2;n++)num(g,'7',x,y,(t-near-n*.36)/.5)}])});
+  l.push([cy,()=>{if(t<s||t>e){her(g,cx,cy,'idle',0,Math.floor(t*4)%6,rest,1);return}const a=(t-s)*13;trail(g,cx,cy-22,88,a-3.2,a,.6);const k=((Math.round((a-.55)/(Math.PI/4))%8)+8)%8;her(g,cx,cy,'heavy',k,4,[a,66,30,0],Math.sin(a)>-.3)}]);byY(g,l);
+  g.fillStyle=INK;g.fillRect(16,14,130,18);g.fillStyle='#2f62b8';g.fillRect(19,17,124*(1-.8*w),12);g.fillStyle='#fff6ea';g.font='600 13px "Segoe UI",Arial,sans-serif';g.textAlign='left';g.fillText('Mana runs down',154,28)},
+ s_half(g,T){const t=T%4;bg(g);const s=1.15,l=[];[[262,132],[282,172],[250,206],[322,140],[318,200],[352,172]].forEach((p,i)=>{const k=t>s?ease((t-s)/.4)*60:0,dx=(p[0]-HX)/110,dy=(p[1]-HY)/110,x=p[0]+dx*k,y=p[1]+dy*k;l.push([y,()=>{toad(g,x,y,t>s?0:hop(t,i),t>s&&t<s+.13,i<4&&t>s+.45?1-(t-s-.45)*2.5:t>3.7?1-(t-3.7)*3.5:1);if(t>s+.4&&i>3)stars(g,x,y,t);num(g,'24',x,y,(t-s)/.8)}])});
+  [[116,120],[92,186]].forEach((p,i)=>l.push([p[1],()=>toad(g,p[0]+Math.min(t,3)*9,p[1],hop(t,i+3),0,t>3.7?1-(t-3.7)*3.5:1)]));
+  l.push([HY,()=>{if(t<.45||t>1.9){her(g,HX,HY,'idle',7,Math.floor(t*4)%6,rest,1);return}const q=ease((t-s+.12)/.24),a=mix(-2.1,1.7,q);if(q>.05&&t<s+.45)trail(g,HX+6,HY-26,168,Math.max(-1.6,a-2.4),a,.8*(1-Math.max(0,(t-s-.1)/.35)));her(g,HX,HY,'heavy',7,Math.min(7,Math.max(0,Math.floor((t-.45)*8))),[a,84,26,0],1)}]);byY(g,l)},
+ w_swap(g,T){const t=T%7,b=t<3;bg(g);dim(g);panel(g,70);const p=t>2.55&&t<3.05||t>6.55;
+  ring(g,b?'shot':'staff',66,118,34,false,'A','#2f7a2f');pots(g);if(b){ring(g,'through',262,112,28,t<.8,'X','#2f5fb0');ring(g,'fan',338,112,28,t>.8&&t<1.7,'RT');ring(g,'bola',414,112,28,t>1.7&&t<2.5,'LT')}else{ring(g,'sweep',262,112,28,t<4.2,'X','#2f5fb0');empty(g,338,112,28,'RT');ring(g,'bola',414,112,28,t>4.2&&t<5.4,'LT')}
+  txt(g,p?'Press the left stick: swap':b?'Bow in hand':'Staff in hand',240,38,22,p?'#ffd98a':'#fff6ea');txt(g,'The skill buttons follow the weapon',240,206,17,'#fff6ea');txt(g,'Keys: C. Touch: a small button by Attack',240,234,17,'#fff6ea')},
+ w_bag(g,T){const t=T%7,n=t<2?0:t<4.6?1:2;bg(g);dim(g);if(n!=1){panel(g,70);ring(g,n?'staff':'shot',66,118,34,false,'A','#2f7a2f');pots(g);ring(g,n?'sweep':'through',262,112,28,t<1.2||n==2,'X','#2f5fb0');n?empty(g,338,112,28,'RT'):ring(g,'fan',338,112,28,false,'RT');ring(g,'bola',414,112,28,false,'LT')}
+  else{const k=ease((t-3)/.6);g.fillStyle=INK;g.fillRect(70,58,340,130);g.fillStyle='#e6d3b3';g.fillRect(74,62,332,122);txt(g,'Bag',240,78,17);const box=(x,y,w,h)=>{g.fillStyle='#6a4c35';g.strokeStyle=INK;g.lineWidth=2;g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h)};box(100,94,60,80);txt(g,'Hand',130,184,0);for(let i=0;i<5;i++)for(let r=0;r<2;r++)box(216+i*34,98+r*36,32,34);icon(g,'staff',mix(232,130,k),mix(132,134,k),30);icon(g,'shot',mix(130,300,k),mix(134,132,k),28)}
+  txt(g,['Bow in hand','Open the bag, put on the staff','Staff in hand'][n],240,34,22,'#fff6ea');txt(g,'One weapon at a time, as in the old classics',240,212,17,'#fff6ea');txt(g,'Play pauses while the bag is open',240,240,17,'#fff6ea')},
+ w_auto(g,T){const t=T%5.6;bg(g);const l=[],x1=mix(430,268,ease((t-.2)/2.6)),d=t>3.35;
+  const sh1=[.6,1.5].map(s=>(t-s)/.35);
+  l.push([150,()=>toad(g,x1+(d?ease((t-3.35)/.3)*40:0),158,d?0:hop(t,1),(t>.95&&t<1.05)||(t>1.85&&t<1.95)||(d&&t<3.47),d&&t>3.8?1-(t-3.8)*2.5:1)]);l.push([200,()=>toad(g,mix(452,330,ease(t/4)),206,hop(t,2),0,t>5.2?1-(t-5.2)*3:1)]);
+  l.push([HY,()=>{if(t<2.6){const s=[.6,1.5].find(s=>t>s-.35&&t<s+.3);her(g,HX,HY,s?'throw':'idle',7,s?Math.min(5,Math.max(0,Math.floor((t-s+.35)*10))):Math.floor(t*4)%6);if(!s||t<s){g.save();g.translate(HX+22,HY-40);line(g,[[-4,-24],[6,-12],[8,0],[6,12],[-4,24]],'#e6cf9c',4);g.restore()}}else{const s=3.35;if(t>s-.4&&t<s+.45){const q=ease((t-s+.14)/.3),a=mix(-1.75,1.55,q);if(q>.05&&t<s+.32)trail(g,HX+6,HY-26,98,Math.max(-1.75,a-1.5),a,.7);her(g,HX,HY,'heavy',7,Math.min(7,Math.max(0,Math.floor((t-s+.4)*10))),[a,72,30,0],1)}else her(g,HX,HY,'idle',7,Math.floor(t*4)%6,rest,1)}}]);byY(g,l);
+  sh1.forEach(q=>{if(q>0&&q<1)arrow(g,mix(HX+30,x1-10,q),HY-34,0)});
+  g.fillStyle='rgba(20,14,8,.6)';g.fillRect(0,0,480,44);txt(g,t<2.6?'Far away: A shoots':'Close up: A swings the staff',240,23,21,'#fff6ea')}
+};
+function ring8(){const o=[];for(let i=0;i<8;i++){const a=-3.0+i*.785;o.push({a,r:[74,86,78,88][i%4]})}return o}
+function dim(g){g.fillStyle='rgba(20,14,8,.45)';g.fillRect(0,0,480,270)}
+function panel(g,y){g.fillStyle=INK;g.fillRect(16,y-6,448,104);g.fillStyle='#a8471b';g.fillRect(19,y-3,442,98);g.fillStyle='#e6d3b3';g.fillRect(24,y+2,432,88)}
+function txt(g,s,x,y,z,c,al){if(!z)return;g.fillStyle=c||'#2b1d12';g.font='600 '+z+'px "Segoe UI",Arial,sans-serif';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function badge(g,s,x,y,c){const w=Math.max(26,s.length*9+14);g.fillStyle=c||'#a8471b';g.strokeStyle='#2b1d12';g.lineWidth=2;g.beginPath();g.roundRect(x-w/2,y-12,w,24,s.length==1?12:6);g.fill();g.stroke();txt(g,s,x,y+1,15,'#fff6ea')}
+function icon(g,n,x,y,r){if(n=='staff'){const c=[[x-r*.55,y+r*.6],[x+r*.25,y-r*.3]];for(let i=0;i<=7;i++){const a=-2.4+i/7*3.6;c.push([x+r*.42+Math.cos(a)*r*.26,y-r*.34+Math.sin(a)*r*.26])}line(g,c,'#e6cf9c',4);return}const i=IM[n];if(ok(i))g.drawImage(i,x-r*.8,y-r*.8,r*1.6,r*1.6)}
+function ring(g,n,x,y,r,on,b,c){g.fillStyle='#2b1d12';g.beginPath();g.arc(x,y,r+5,0,7);g.fill();g.fillStyle=on?'#ffb35c':'#a8471b';g.beginPath();g.arc(x,y,r+3,0,7);g.fill();g.fillStyle='#efe2c6';g.beginPath();g.arc(x,y,r-2,0,7);g.fill();g.strokeStyle='#2b1d12';g.lineWidth=2;g.stroke();icon(g,n,x,y,r);if(b)badge(g,b,x+r*.6,y+r+2,c)}
+function empty(g,x,y,r,b){g.setLineDash([5,5]);g.strokeStyle='#6b5643';g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.setLineDash([]);txt(g,'later',x,y,14,'#6b5643');badge(g,b,x+r*.6,y+r+2,'#8a7763')}
+function pots(g){[['potion_health',134,'Y','#b98a10'],['potion_mana',184,'B','#b0352a']].forEach(([n,x,b,c])=>{g.fillStyle='#6a4c35';g.strokeStyle='#2b1d12';g.lineWidth=2;g.fillRect(x-20,90,40,48);g.strokeRect(x-20,90,40,48);if(ok(IM[n]))g.drawImage(IM[n],x-14,94,28,40);badge(g,b,x+10,140,c)})}
+window.SCENES=SCENES;
+const DECISION = {
+  title: "Many at Once 0.5.1: herding staffs",
+  intro: "The bow fights from far away. The staff is for when the pack is on top of you. You picked staffs for this release on December 21. Four things are still open.",
+  note: "Comes in every case. Three staffs that drop, show in the bag and stand on Aunt Sabina's rack: a short quick one, a middle one and a long slow one. Your first staff is a gift from Aunt Sabina, so old saves can try it at once. A staff needs both hands, so the shield does not count while she holds one, and the staff gives some armor of its own instead. Every staff hit pushes grazers back a little. Strength adds more to a staff than to a bow. Sweep takes up to 5 points on the Staff cord. Through Shot and Fan Shot need a bow, Sweep needs a staff and the Bola works with both. She keeps walking while she swings, as with the bow. The moving previews use the older herder from 0.3.0 with a sketched staff. The real swings get their own drawings in eight directions.",
+  label: "Many at Once 0.5.1 staff picks",
+  questions: [
+    { id: "carry", name: "How she carries both", sub: "All three skill buttons are taken now, so this also decides where Sweep goes. The previews show the controller.",
+      options: [
+        { title: "Both ready, one press swaps", meta: ["She carries a bow and a staff. Press the left stick, C or a small touch button and the other one is in her hand", "The skill buttons follow the weapon: with the staff, X is Sweep. No new buttons to learn when more skills come"], media: {draw: "w_swap"}, rec: true },
+        { title: "One weapon, change it in the bag", meta: ["She holds one weapon. You put on the other one in the bag, and the skill buttons follow it", "The simplest, and closest to the oldest classics. You choose before the fight, not in it"], media: {draw: "w_bag"} },
+        { title: "She picks by distance", meta: ["Attack shoots when a grazer is far and swings when one is close. Sweep gets a fourth button", "Nothing to think about on a phone. You can't shoot a grazer that stands next to you, and the bar gets fuller"], media: {draw: "w_auto"} } ] },
+    { id: "swing", name: "The plain swing", sub: "What Attack does with a staff in her hands. It costs no mana.",
+      options: [
+        { title: "Wide swing", meta: ["One sweep of the staff hits up to three grazers in front of her and pushes them back", "Good against a pack from the first minute, and easy to read"], media: {draw: "wide"}, rec: true },
+        { title: "Three in a row", meta: ["Two quick hits on one grazer, then a slam that hits everything near it and stuns", "The most rhythm. The pack bites while you wait for the slam"], media: {draw: "combo"} },
+        { title: "Long poke", meta: ["A fast jab that reaches two tiles and hits two grazers in a line", "The safest, since they can't quite reach her. It feels more like a short bow"], media: {draw: "poke"} } ] },
+    { id: "sweep", name: "Sweep, the first Staff skill", sub: "Your way out when you are surrounded. It costs mana.",
+      options: [
+        { title: "Full circle", meta: ["One big turn hits every grazer round her, throws them back and stuns them for a moment", "One press and you have room again. Then swap to the bow, or keep swinging"], media: {draw: "s_full"}, rec: true },
+        { title: "Keep spinning", meta: ["Hold the button and she walks while she spins, hitting everything she touches until the mana runs out", "The biggest show. It drinks mana, and holding a button is new for this game"], media: {draw: "s_spin"} },
+        { title: "Great half circle", meta: ["One slow heavy swing in front of her, twice as far as a plain one and much harder", "The most damage. Grazers behind her still bite"], media: {draw: "s_half"} } ] },
+    { id: "look", name: "How the staff looks", sub: "She is small on the screen, so the outline matters most. All three staffs in the game share this look in different woods and bands.",
+      options: [
+        { title: "Shepherd's crook", meta: ["Pale peeled wood with a big round hook, a red and cream woven grip and an iron foot", "The hook reads as a herder's staff even at game size. It matches the grip of her bow"], media: {img: "img/staff_a.jpg"}, rec: true },
+        { title: "Copper capped pole", meta: ["A thick dark pole with beaten copper on both ends and a wide woven band", "The heaviest hitter. At game size it is a plain straight line"], media: {img: "img/staff_b.jpg"} },
+        { title: "Forked branch", meta: ["A knotty branch that forks at the top, with a coil of rope and tin bottle caps on cords", "The most handmade. The small parts turn to noise at game size"], media: {img: "img/staff_c.jpg"} } ] } ]
+};
+
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
