@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.6.0: past the near pasture</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';display:inline-block;margin:-2px 0 6px;font:600 11px Inter,sans-serif;color:#a9a2b8;background:#2e2a40;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const IM={};['bg.jpg','s_idle.webp','s_run.webp','grazer.webp'].forEach(n=>{const i=new Image();i.src='img/'+n;IM[n.split('.')[0]]=i});
+const INK='#1b1712',Z=.75,ok=i=>i&&i.complete&&i.naturalWidth;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+function sh(g,x,y,w){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,w,w*.42,0,0,7);g.fill()}
+function txt(g,s,x,y,z,c,al){g.fillStyle=c||'#2b1d12';g.font='600 '+z+'px "Segoe UI",Arial,sans-serif';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function band(g,s){g.fillStyle='rgba(20,14,8,.78)';g.fillRect(0,0,480,42);txt(g,s,240,22,21,'#fff6ea')}
+function toad(g,x,y,hop){sh(g,x,y,24);const i=IM.grazer;if(ok(i))g.drawImage(i,(hop>.15?1:0)*112,4*104,112,104,x-37,y-53-hop*9,75,69)}
+const hop=(t,i)=>Math.max(0,Math.sin(t*5+i*1.7));
+// her: row 7 runs to the right
+function her(g,x,y,t,run){sh(g,x,y,17);const i=IM[run?'s_run':'s_idle'],f=run?Math.floor(t*13)%8:Math.floor(t*4)%6;if(ok(i))g.drawImage(i,f*208,7*152,208,152,x-104*Z,y-110*Z,208*Z,152*Z)}
+// a small map: the same hand made pieces, in a different order for each seed
+const PIECES=[
+ g=>{pool(g,0,0,30,12);pool(g,24,12,14,6)},
+ g=>{pen(g,0,0)},
+ g=>{for(let i=0;i<5;i++)mound(g,-30+i*15,-8+i*5)},
+ g=>{pool(g,-16,0,18,8);mound(g,20,-4);mound(g,28,6);mound(g,8,10)},
+ g=>{wall(g,-34,-6,28,12);mound(g,4,-10)},
+ g=>{pool(g,8,-6,22,9);pool(g,-22,8,13,6)},
+ g=>{wall(g,-30,8,30,-10);pool(g,8,12,15,6)},
+ g=>{mound(g,-18,2);mound(g,-4,-8);mound(g,12,6);mound(g,26,-2)},
+ g=>{pen(g,-10,4);pool(g,26,-6,12,5)}];
+function pool(g,x,y,w,h){g.fillStyle='#3f6f9c';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill();g.stroke();g.strokeStyle='#a9cde0';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y,w*.7,h*.6,0,3.4,4.6);g.stroke()}
+function mound(g,x,y){g.fillStyle='#86c23c';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.ellipse(x,y,9,7,0,0,7);g.fill();g.stroke()}
+function wall(g,x,y,x2,y2){for(const [c,w] of [[INK,9],['#c9b795',5]]){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}}
+function pen(g,x,y){for(const [c,w] of [[INK,9],['#c9b795',5]]){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.ellipse(x,y,22,11,0,.5,5.6);g.stroke()}}
+const ORD=[[0,1,2,3,4,5,6,7,8],[7,5,1,8,0,2,4,3,6]],DOTS=[[1,3,5,8],[0,4,5,6]];
+const cell=i=>{const c=i%3-1,r=(i/3|0)-1;return [240+(c-r)*66,156+(c+r)*33]};
+function map(g,n,al,left,mv){g.save();g.globalAlpha=al;g.fillStyle=INK;g.beginPath();g.moveTo(240,50);g.lineTo(452,156);g.lineTo(240,262);g.lineTo(28,156);g.closePath();g.fill();
+ for(let i=0;i<9;i++){const [x,y]=cell(i);g.fillStyle=i%2?'#5f8f3a':'#578536';g.beginPath();g.moveTo(x,y-33);g.lineTo(x+66,y);g.lineTo(x,y+33);g.lineTo(x-66,y);g.closePath();g.fill()}
+ for(let i=0;i<9;i++){const [x,y]=cell(i),k=mv==null?0:1-ease(mv*2.2-i*.12);g.save();g.translate(x,y-k*60);g.globalAlpha=al*(1-k);PIECES[ORD[n][i]](g);g.restore()}
+ DOTS[n].forEach((c,i)=>{if(i>=left)return;const [x,y]=cell(c);for(let q=0;q<4;q++){g.fillStyle='#e0672b';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.arc(x-14+q*9,y+18+(q%2)*5,4.5,0,7);g.fill();g.stroke()}});g.restore()}
+function field(g){g.fillStyle='#2a3c4a';g.fillRect(0,0,480,270)}
+function key(g){g.fillStyle='#e0672b';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.arc(20,254,5,0,7);g.fill();g.stroke();txt(g,'a pack',32,254,15,'#fff6ea','left')}
+// the ground for the crossing previews: a = near pasture at x0, b = wet pasture at x0+w
+function ground(g,i,x,wet){if(ok(i))g.drawImage(i,x,0,481,270);else{g.fillStyle='#5f8f3a';g.fillRect(x,0,481,270)}
+ if(wet){g.fillStyle='rgba(24,60,40,.32)';g.fillRect(x,0,481,270);g.save();g.translate(x,0);pool(g,200,86,86,28);pool(g,395,104,56,18);pool(g,310,238,92,26);pool(g,130,236,40,14);for(const [a,b] of [[96,70],[112,58],[300,76],[318,66],[336,60],[186,226],[202,238],[430,232],[446,222]])big(g,a,b);g.restore()}}
+function big(g,x,y){g.fillStyle='#86c23c';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.ellipse(x,y,20,15,0,0,7);g.fill();g.stroke()}
+function gapWall(g,x){for(const [y0,y1] of [[-6,96],[212,280]]){for(let y=y0,n=0;y<y1;y+=15,n++){g.fillStyle=n%2?'#c9b795':'#b8a582';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(x-15+(n%3)*2,y,30,17,6);g.fill();g.stroke()}}}
+function sign(g,x,y,s){g.fillStyle='#6a4c35';g.strokeStyle=INK;g.lineWidth=2.5;g.fillRect(x-4,y-50,8,52);g.strokeRect(x-4,y-50,8,52);g.fillStyle='#e6d3b3';g.fillRect(x-62,y-76,124,30);g.strokeRect(x-62,y-76,124,30);txt(g,s,x,y-60,15)}
+const SCENES={
+ m_day(g,T){const t=T%9;field(g);if(t<2.6){map(g,0,1,4-Math.floor(t/1.1));band(g,'Today: you clear part of the pasture');key(g)}
+  else if(t<4.9){const k=Math.min(1,(t-2.6)/.6);g.fillStyle='#131a33';g.fillRect(0,0,480,270);for(let i=0;i<22;i++){g.fillStyle='rgba(255,246,234,'+(.4+.5*Math.abs(Math.sin(t*2+i)))+')';g.fillRect(i*97%480,48+i*53%110,2.5,2.5)}
+   g.fillStyle='#d8b98c';g.strokeStyle=INK;g.lineWidth=3;g.fillRect(180,168,120,66);g.strokeRect(180,168,120,66);g.fillStyle='#b8521f';g.beginPath();g.moveTo(164,170);g.lineTo(194,132);g.lineTo(286,132);g.lineTo(316,170);g.closePath();g.fill();g.stroke();g.fillStyle='#ffd98a';g.fillRect(200,186,28,24);g.strokeRect(200,186,28,24);g.fillStyle='#6a4c35';g.fillRect(252,184,28,50);g.strokeRect(252,184,28,50);g.globalAlpha=k;for(let i=0;i<3;i++){const q=(t*.6+i*.33)%1;txt(g,'z',306+q*30,140-q*50,14+q*12,'#fff6ea')}g.globalAlpha=1;band(g,'In town: you choose to sleep')}
+  else{map(g,1,1,t>6.4?4:0,(t-4.9)/1.4);band(g,'Next day: a new order, all packs back');key(g)}},
+ m_start(g,T){const t=T%9;field(g);if(t<2.6){map(g,0,1,4-Math.floor(t/1.1));band(g,'You play for a while');key(g)}
+  else if(t<4.9){g.fillStyle='#0c0a10';g.fillRect(0,0,480,270);g.fillStyle='#2e2a40';g.strokeStyle='#6b6580';g.lineWidth=4;g.beginPath();g.roundRect(130,82,220,120,16);g.fill();g.stroke();txt(g,t<3.9?'Game closed':'Continue',240,142,24,t<3.9?'#8d87a0':'#ffd98a');band(g,t<3.9?'You close the game':'You open it again')}
+  else{map(g,1,1,t>6.4?4:0,(t-4.9)/1.4);band(g,'A new order, all packs back');key(g)}},
+ m_clear(g,T){const t=T%9;field(g);if(t<4.4){map(g,0,1,4-Math.floor(t));band(g,t<4?'You beat pack after pack':'The last pack falls');key(g)}
+  else if(t<5.6){map(g,0,1,0);band(g,'Zone clear. You leave');}
+  else{map(g,1,1,t>7?4:0,(t-5.6)/1.4);band(g,'Next visit: a new order, all packs back');key(g)}},
+ c_gap(g,T){const t=T%7,s=2.7;if(t<s+.35){ground(g,IM.bg,0);gapWall(g,392);sign(g,306,126,'Wet pasture');toad(g,96,226,hop(t,1));her(g,mix(90,430,t/(s+.2)),160,t,1);band(g,'Near pasture')}
+  else{const u=t-s-.35;ground(g,IM.bg,0,1);gapWall(g,52);toad(g,392,226,hop(t,2));toad(g,440,196,hop(t,4));const w=u<2;her(g,mix(56,250,Math.min(1,u/2)),160,t,w);band(g,'Wet pasture')}
+  const f=t<s+.35?ease((t-s)/.3):1-ease((t-s-.45)/.35);if(f>0){g.fillStyle='rgba(12,9,6,'+f+')';g.fillRect(0,0,480,270)}},
+ c_open(g,T){const t=T%7,w=Math.min(1,t/5.2),run=t<5.2,cam=mix(0,480,ease((w-.12)/.76)),X=mix(90,730,w)-cam;ground(g,IM.bg,-cam);ground(g,IM.bg,480-cam,1);
+  const e=480-cam;for(let i=0;i<13;i++){const y=i*23-4,x=e+Math.sin(i*2.3)*16;if(y>120&&y<196)continue;g.fillStyle='#86c23c';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.ellipse(x,y,24,18,0,0,7);g.fill();g.stroke()}
+  toad(g,96-cam,226,hop(t,1));toad(g,872-cam,226,hop(t,2));toad(g,920-cam,200,hop(t,4));her(g,X,160,t,run);band(g,'No break: you just walk on')},
+ c_bus(g,T){const t=T%7;const wet=t>3.7;ground(g,IM.bg,0,wet);const x=t<1.6?mix(-120,230,ease(t/1.4)):t<2.5?230:t<3.7?mix(230,620,ease((t-2.5)/1.1)):t<5?mix(-120,230,ease((t-3.7)/1.2)):t<5.9?230:mix(230,640,ease((t-5.9)/1.1));
+  bus(g,x,112,t);if(t<1.9||t>5.4)her(g,372,186,t,0);band(g,wet?'Wet pasture':'You wait at the stop and pick a zone')}
+};
+function bus(g,x,y,t){sh(g,x,y+26,74);g.strokeStyle=INK;g.lineWidth=3;g.fillStyle='#e9e2d0';g.beginPath();g.roundRect(x-70,y-40,140,60,12);g.fill();g.stroke();g.fillStyle='#b8521f';g.fillRect(x-68,y-4,136,12);g.fillStyle='#4f6b86';for(let i=0;i<4;i++){g.fillRect(x-60+i*31,y-32,24,20);g.strokeRect(x-60+i*31,y-32,24,20)}g.fillStyle='#242424';for(const d of [-42,42]){g.beginPath();g.arc(x+d,y+20,12,0,7);g.fill();g.stroke()}}
+window.SCENES=SCENES;
+const DECISION = {
+  title: "Many at Once 0.6.0: past the near pasture",
+  intro: "So far there is one pasture and one kind of foe. Now it grows two more zones and three new foes. Six things are open.",
+  note: "Comes in every case. Each zone has its own minibus stop at the entrance, so you can ride back to it. The skitter is fast, comes in a loose bunch and scatters when you hit it. The crier stays behind its pack, and its cry wakes the next pack nearby. The spitter throws mud from a distance, and the mud slows you for a moment. The zones are built from hand-made pieces, so a new order still looks right. The town and the stops never move. The walking previews use the real herder and toads. The foe pictures are sketches, and the ones you pick get their own drawings in eight directions.",
+  label: "Many at Once 0.6.0 zone picks",
+  questions: [
+    { id: "size", name: "What 0.6.0 holds", sub: "Both zones come either way. This is about how long you wait for the first one.",
+      options: [
+        { title: "The wet pasture first", meta: ["0.6.0 brings pools, green cushion mounds, skitters, criers and the changing map. 0.6.1 brings the reeds and the spitter", "You play the first zone sooner, and what you say about it shapes the second"], media: {img: "img/wet.jpg"}, rec: true },
+        { title: "Both zones at once", meta: ["0.6.0 brings the wet pasture, the reeds with their narrow channels and all three foes", "One bigger release. It takes about twice as long and has more to test"], media: {img: "img/reeds.jpg"} } ] },
+    { id: "change", name: "When the map changes", sub: "The pieces of each zone get a new order and every pack comes back. The previews show a zone from above.",
+      options: [
+        { title: "A new day", meta: ["You sleep at home in town when you want a fresh pasture", "Closing the game never costs you your place. You decide when, and a coin bag left out there is safe until you sleep"], media: {draw: "m_day"}, rec: true },
+        { title: "Each time you start playing", meta: ["Every time you open your save, the pasture is new", "The classic way. On a phone the game closes often, so you would lose your place often"], media: {draw: "m_start"} },
+        { title: "After you clear a zone", meta: ["Beat every pack in a zone, and it is new the next time you visit", "Clearing means something. Fight the easy half only and nothing ever changes"], media: {draw: "m_clear"} } ] },
+    { id: "cross", name: "How you get to the next zone", sub: "The minibus stops work the same in every case, once you have reached them.",
+      options: [
+        { title: "Through a gap, with a short fade", meta: ["You walk through a gap in the wall, the screen fades for a moment and you are in the next zone", "Only one zone is in memory, so it stays quick on phones. Foes don't follow you through"], media: {draw: "c_gap"}, rec: true },
+        { title: "One big pasture", meta: ["You keep walking, and the ground slowly turns wet", "It feels the biggest. The first load gets longer and older phones may stutter"], media: {draw: "c_open"} },
+        { title: "Only by minibus", meta: ["You ride from stop to stop and pick the zone from a list", "The simplest. You never find a new zone on foot"], media: {draw: "c_bus"} } ] },
+    { id: "skitter", name: "The skitter", sub: "Fast, weak and never alone. It has to look quick, even when it is small on the screen.",
+      options: [
+        { title: "Running lake bird", meta: ["A tall bird that can't fly, all legs and a rust crest", "The long legs read as fast at once, and it stands apart from the squat toads"], media: {img: "img/sk_a.jpg"}, rec: true },
+        { title: "Mossy crab", meta: ["A flat green crab that runs sideways", "Fun to watch scatter. Green on green grass is harder to see"], media: {img: "img/sk_b.jpg"} },
+        { title: "Pond skater", meta: ["A sheep sized insect on thin legs that slides over the pools", "The strangest. The thin legs nearly vanish at game size"], media: {img: "img/sk_c.jpg"} } ] },
+    { id: "crier", name: "The crier", sub: "You want to spot it first and shoot it first. You also need to see that it is about to cry.",
+      options: [
+        { title: "Trumpet snail", meta: ["A big lake snail with a striped shell that opens like a horn", "The horn says what it does before it does it. It is slow, so you can catch it"], media: {img: "img/cr_a.jpg"}, rec: true },
+        { title: "Pouch heron", meta: ["A hunched gray bird whose orange throat swells before it cries", "The swelling is a clear warning. Next to a running bird, two foes would be birds"], media: {img: "img/cr_b.jpg"} },
+        { title: "Balloon toad", meta: ["A fat pale toad with a spotted throat like a balloon", "It belongs with the toads you know. In a crowd it is easier to miss"], media: {img: "img/cr_c.jpg"} } ] },
+    { id: "spitter", name: "The spitter", sub: "It keeps its distance and throws mud. If the reeds wait for 0.6.1, so does the spitter, but the pick is the same.",
+      options: [
+        { title: "Mud catfish", meta: ["A big whiskered catfish that props itself up on its front fins", "The wide mouth full of mud tells you what is coming"], media: {img: "img/sp_a.jpg"}, rec: true },
+        { title: "Frilled newt", meta: ["A dark spotted newt that rears up to spit", "It moves the best on land. Dark brown is hard to see on mud"], media: {img: "img/sp_b.jpg"} },
+        { title: "Lake mussel", meta: ["A half open mussel that shoots mud from a tube", "It can't move, so it works like a small cannon in the reeds"], media: {img: "img/sp_c.jpg"} } ] } ]
+};
+
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
