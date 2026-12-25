@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many at Once 0.7.0: champions</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';display:inline-block;margin:-2px 0 6px;font:600 11px Inter,sans-serif;color:#a9a2b8;background:#2e2a40;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const IM={};['bg.jpg','s_idle.webp','s_run.webp','grazer.webp'].forEach(n=>{const i=new Image();i.src='img/'+n;IM[n.split('.')[0]]=i});
+const INK='#1b1712',Z=.75,ok=i=>i&&i.complete&&i.naturalWidth;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+function sh(g,x,y,w){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,w,w*.42,0,0,7);g.fill()}
+function txt(g,s,x,y,z,c,al){g.fillStyle=c||'#2b1d12';g.font='600 '+z+'px "Segoe UI",Arial,sans-serif';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function band(g,s){g.fillStyle='rgba(20,14,8,.78)';g.fillRect(0,0,480,42);txt(g,s,240,22,21,'#fff6ea')}
+function toad(g,x,y,hop){sh(g,x,y,24);const i=IM.grazer;if(ok(i))g.drawImage(i,(hop>.15?1:0)*112,4*104,112,104,x-37,y-53-hop*9,75,69)}
+const hop=(t,i)=>Math.max(0,Math.sin(t*5+i*1.7));
+// her: row 7 runs to the right
+function her(g,x,y,t,run){sh(g,x,y,17);const i=IM[run?'s_run':'s_idle'],f=run?Math.floor(t*13)%8:Math.floor(t*4)%6;if(ok(i))g.drawImage(i,f*208,7*152,208,152,x-104*Z,y-110*Z,208*Z,152*Z)}
+function field(g){g.fillStyle='#2a3c4a';g.fillRect(0,0,480,270)}
+function ground(g,i,x){if(ok(i))g.drawImage(i,x,0,481,270);else{g.fillStyle='#5f8f3a';g.fillRect(x,0,481,270)}}
+// a toad at scale s. m: 1 = wool tassels
+function td(g,x,y,h,s,m){g.save();g.translate(x,y);g.scale(s,s);toad(g,0,0,h);if(m){const o=-h*9;g.lineWidth=5;g.strokeStyle=INK;g.beginPath();g.ellipse(2,-24+o,21,12,.1,.2,2.9);g.stroke();g.lineWidth=2.5;g.strokeStyle='#e0672b';g.beginPath();g.ellipse(2,-24+o,21,12,.1,.2,2.9);g.stroke();[[-15,'#e0672b'],[1,'#fff6ea'],[17,'#5fa8e8']].forEach(([dx,c],i)=>{g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(dx,-17+o+(i==1?4:0));g.lineTo(dx-5,-4+o+(i==1?4:0));g.lineTo(dx+6,-4+o+(i==1?4:0));g.closePath();g.fill();g.stroke()})}g.restore()}
+function plate(g,a,b){g.fillStyle='#e6d3b3';g.strokeStyle='#8a3a17';g.lineWidth=3;g.beginPath();g.roundRect(110,50,260,46,6);g.fill();g.stroke();txt(g,a,240,64,17);txt(g,b,240,84,14,'#8a3a17')}
+const SPOTS=[[250,150],[300,130],[345,165],[395,140],[280,190],[335,215],[400,200],[440,170]];
+function lead(g,t){const k=ease(t/3)*60;her(g,80,200,t,0);SPOTS.map((p,i)=>[p[0]-k,p[1],i]).sort((a,b)=>a[1]-b[1]).forEach(p=>td(g,p[0],p[1],hop(t,p[2]),p[2]==2?1.45:.95,p[2]==2))}
+function trio(g,t){const k=ease(t/3)*60;her(g,80,200,t,0);[[290,145],[385,150],[330,205],[430,215]].forEach((p,i)=>td(g,p[0]-k,p[1],hop(t,i),1.25,1))}
+function star(g,x,y,r){g.fillStyle='#ffd24a';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill();g.stroke()}
+const ZN=[['Near pasture','#5f8f3a',84],['Wet pasture','#3f7a72',240],['Reed beds','#c9a64c',396]];
+function zones(g,f){field(g);ZN.forEach(([n,c,x],i)=>{g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(x,92);g.lineTo(x+72,148);g.lineTo(x,204);g.lineTo(x-72,148);g.closePath();g.fill();g.stroke();txt(g,n,x,226,16,'#fff6ea');f(i,x)})}
+const OFF=[[-26,-8],[20,14],[4,-24],[30,-4],[-14,20],[0,4]];
+function cloth(g,on){g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(130,240);g.lineTo(130,90);g.moveTo(350,240);g.lineTo(350,90);g.moveTo(130,100);g.quadraticCurveTo(240,122,350,100);g.stroke();if(on){for(let i=0;i<8;i++){g.fillStyle=i%2?'#fff6ea':'#4f86c6';g.fillRect(180+i*15,110,15,80)}g.lineWidth=3;g.strokeRect(180,110,120,80)}}
+function label(g,s,y,c){g.font='600 19px "Segoe UI",Arial';const w=g.measureText(s).width+24;g.fillStyle='#1b1712';g.fillRect(240-w/2,y-16,w,32);txt(g,s,240,y,19,c)}
+function fall(g,t){ground(g,IM.bg,0);her(g,90,190,t,0);if(t<1.4)td(g,260,200,hop(t,0),1.7,1);else{g.fillStyle='rgba(20,14,8,.35)';g.beginPath();g.ellipse(260,198,46,18,0,0,7);g.fill()}}
+const SCENES={
+ p_lead(g,T){const t=T%6;ground(g,IM.bg,0);lead(g,t);plate(g,'Quick grazer','Champion: Quick');band(g,'One big leader and its normal pack')},
+ p_trio(g,T){const t=T%6;ground(g,IM.bg,0);trio(g,t);plate(g,'Quick grazer','Champion: Quick');band(g,'A few strong ones, all with one power')},
+ p_both(g,T){const t=T%6,a=T%12<6;ground(g,IM.bg,0);(a?lead:trio)(g,t);plate(g,a?'Leaping grazer':'Quick grazer',a?'Champion: Leaping':'Champion: Quick');band(g,a?'Some packs have a leader':'Some packs are all champions')},
+ r_day(g,T){const d=Math.floor(T/2.5)%4;zones(g,(i,x)=>{const o=OFF[(d*2+i)%6];star(g,x+o[0],148+o[1],14)});band(g,'Day '+(d+1)+': one in every zone')},
+ r_one(g,T){const d=Math.floor(T/2.5)%4,z=[1,0,2,1][d];zones(g,(i,x)=>{if(i==z)star(g,x+OFF[d][0],148+OFF[d][1],16)});band(g,'Day '+(d+1)+': one, and your family tells you where')},
+ r_once(g,T){const d=Math.floor(T/2.5)%5;zones(g,(i,x)=>{if(i>=d)star(g,x,148,16);else txt(g,'Beaten',x,148,16,'#fff6ea')});band(g,d>2?'All beaten: they never come back':'Each one only once')},
+ d_wov(g,T){const t=T%6;fall(g,t);if(t>1.6)label(g,'Woven felt hat',190,'#f2d45c');band(g,t<1.4?'A named foe falls':'Every time: a Woven item or better')},
+ d_own(g,T){const t=T%6,k=Math.floor(T/6)%3;fall(g,t);if(t>1.6)label(g,k==2?'Clothesline cord, Gold thread':'Banded work gloves',190,k==2?'#e89b4a':'#7fb0ff');band(g,t<1.4?'A named foe falls':k==2?'Now and then: its own Gold thread item':'Most times: a Banded item or better')},
+ d_back(g,T){const t=T%7;if(t<2.6){fall(g,t);if(t>1.6)label(g,'The striped sheet',190,'#fff6ea');band(g,'It drops what it stole')}else{g.fillStyle='#d8b98c';g.fillRect(0,0,480,270);cloth(g,t>3.6);if(t>3.6)label(g,'+120 coins',226,'#ffd24a');band(g,'Back in town: the sheet hangs again')}}
+};
+window.SCENES=SCENES;
+const DECISION = {
+ "title": "Many at Once 0.7.0: champions",
+ "intro": "Every pack is the same size of trouble so far. Now some packs get a champion, and a few foes get a name. Six things are open.",
+ "note": "Comes in every case. A champion is bigger, has much more health and drops better things. It has a random power: Quick (it runs faster), Thick skin (hits do less), Leaping (it jumps at you from a few steps away), Rallying (the foes near it bite faster) or Bursting (it leaves a ring on the ground when it falls, so step back). The bar at the top always shows the power as a word. In the near pasture a champion has one power, in the reed beds it has two. Any kind of foe can be a champion. The moving previews use the real herder and toads. The foe pictures are sketches.",
+ "label": "Many at Once 0.7.0 champion picks",
+ "questions": [
+  {
+   "id": "size",
+   "name": "What 0.7.0 holds",
+   "sub": "Both parts come either way. This is about how long you wait for the first one.",
+   "options": [
+    {
+     "title": "Champions first",
+     "meta": [
+      "0.7.0 brings champion packs with their powers. 0.7.1 brings the named foes",
+      "You play sooner, and the powers are tested before the named foes use them"
+     ],
+     "media": {
+      "img": "img/mark_a.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Champions and named foes at once",
+     "meta": [
+      "One bigger release with both",
+      "It takes about twice as long, because each named foe needs its own look and fight"
+     ],
+     "media": {
+      "img": "img/deeds.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pack",
+   "name": "What a champion pack is",
+   "sub": "About one pack in five is a champion pack.",
+   "options": [
+    {
+     "title": "Both kinds",
+     "meta": [
+      "Some packs have one big leader with a normal pack round it. Others are three or four champions with the same power",
+      "The classic way. You see which kind it is before you walk in"
+     ],
+     "media": {
+      "draw": "p_both"
+     },
+     "rec": true
+    },
+    {
+     "title": "One leader and its pack",
+     "meta": [
+      "One big champion, with its normal pack round it",
+      "Easy to read. Always the same plan: get to the leader"
+     ],
+     "media": {
+      "draw": "p_lead"
+     }
+    },
+    {
+     "title": "A few strong ones",
+     "meta": [
+      "Three or four champions with the same power and no pack",
+      "A hard, short fight. Fewer foes, so Through Shot has less to go through"
+     ],
+     "media": {
+      "draw": "p_trio"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mark",
+   "name": "How you spot a champion",
+   "sub": "It is bigger in every case. The same mark goes on toads, birds and newts.",
+   "options": [
+    {
+     "title": "Wool tassels",
+     "meta": [
+      "Bright wool tassels on a braided cord, like the ones herders tie on their best animals",
+      "The colors stand out on grass, water and mud. It also asks a question: who tied them on?"
+     ],
+     "media": {
+      "img": "img/mark_a.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Shells and weed",
+     "meta": [
+      "Lake shells and hanging weed on its back",
+      "It looks old and wild. Green and gray are harder to see in a crowd"
+     ],
+     "media": {
+      "img": "img/mark_b.jpg"
+     }
+    },
+    {
+     "title": "Stripes and a ridge",
+     "meta": [
+      "Broad yellow stripes and a spiky ridge",
+      "A clear warning. Yellow gets lost in front of the reeds"
+     ],
+     "media": {
+      "img": "img/mark_c.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "named",
+   "name": "What the named foes are like",
+   "sub": "One toad, one heron and one newt to start with. If they wait for 0.7.1, the pick is the same.",
+   "options": [
+    {
+     "title": "Thieves the town has a name for",
+     "meta": [
+      "Each one took something and still wears it: Eats Laundry, Sunday Bell and Wipes Windshields",
+      "You know each one at first sight, and your family has a story about it"
+     ],
+     "media": {
+      "img": "img/deeds.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "Old ones the land grew on",
+     "meta": [
+      "Old Hill, Reed Nest and Torn Frill",
+      "They feel part of the lake. They are quieter and less funny"
+     ],
+     "media": {
+      "img": "img/elders.jpg"
+     }
+    },
+    {
+     "title": "Rare colors",
+     "meta": [
+      "Rust Back, White Throat and Blue Newt",
+      "The simplest to make. Color alone says little about who they are"
+     ],
+     "media": {
+      "img": "img/signs.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "where",
+   "name": "When you meet a named foe",
+   "sub": "A star marks a named foe on these maps. You do not see the star in the game.",
+   "options": [
+    {
+     "title": "One in every zone, each new day",
+     "meta": [
+      "Each zone has its own named foe, in a different place each day",
+      "There is always a reason to go further, and you can hunt the same one again"
+     ],
+     "media": {
+      "draw": "r_day"
+     },
+     "rec": true
+    },
+    {
+     "title": "One a day, with a tip from town",
+     "meta": [
+      "Only one is out there each day, and someone in your family tells you which zone",
+      "It makes the day feel special. Most zones have none"
+     ],
+     "media": {
+      "draw": "r_one"
+     }
+    },
+    {
+     "title": "Each one only once",
+     "meta": [
+      "Beat it and it is gone for good",
+      "The biggest moment. After three fights there are no more"
+     ],
+     "media": {
+      "draw": "r_once"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gives",
+   "name": "What a named foe gives",
+   "sub": "Lots of coins and XP come with it in every case.",
+   "options": [
+    {
+     "title": "Its own item, now and then",
+     "meta": [
+      "Always a Banded item or better, and about one time in five a Gold thread item that only this foe drops",
+      "The classic hunt. You can miss it a few times in a row"
+     ],
+     "media": {
+      "draw": "d_own"
+     },
+     "rec": true
+    },
+    {
+     "title": "A sure Woven item",
+     "meta": [
+      "Every time a Woven item or better",
+      "Never a letdown. No item belongs to one foe"
+     ],
+     "media": {
+      "draw": "d_wov"
+     }
+    },
+    {
+     "title": "What it stole goes home",
+     "meta": [
+      "It drops the stolen thing. Bring it to town for a reward, and you see it there from then on",
+      "It changes the town. Only the first time counts, and it fits the thieves best"
+     ],
+     "media": {
+      "draw": "d_back"
+     }
+    }
+   ]
+  }
+ ]
+};
+
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
