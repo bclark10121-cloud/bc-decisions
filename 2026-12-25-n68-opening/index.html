@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>One Good Roar: the opening story</title>
+<title>One Good Roar: the story of campus</title>
 <style>
 :root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
@@ -27,8 +27,8 @@ textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);bord
 // sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
 const SCENES = {};
 const DECISION = {
- "title": "One Good Roar: the opening story",
- "intro": "How the game welcomes you and tells the story of UNA and Florence before your first ride. Three quick picks.",
+ "title": "One Good Roar: the story of campus",
+ "intro": "How the game tells the story of UNA and Florence before your first ride, and how you read about the landmarks on the way. Four quick picks.",
  "note": "True for every option: Skip is on screen from the first second. You turn the pages yourself. It plays once when you start a new game, and the Menu can show it again. The videos are quick sketches of the idea with no sound, and they turn the pages faster than you would. Every fact in the story has a source. After graduation the last page adds one line: \"The real one is worth the trip too.\"",
  "label": "Opening picks",
  "questions": [
@@ -102,7 +102,7 @@ const DECISION = {
       ],
       [
        "The town down the street",
-       "Florence begins where campus ends. W.\u00a0C. Handy, the Father of the Blues, was born here. Frank Lloyd Wright designed a house here, his only one in Alabama. The river is wide, the music is loud and every October the knights come back."
+       "Florence begins where campus ends. W. C. Handy, the Father of the Blues, was born here. Frank Lloyd Wright designed a house here, his only one in Alabama. The river is wide, the music is loud and every October the knights come back."
       ],
       [
        "Your turn",
@@ -162,6 +162,42 @@ const DECISION = {
    ]
   },
   {
+   "id": "land",
+   "name": "Reading about a landmark",
+   "sub": "Stop at a landmark, press one button and read its true story. Nobody has to read. Each story you open is kept in a campus guide in the Journal.",
+   "options": [
+    {
+     "title": "A card beside the landmark",
+     "meta": [
+      "You read while you look at the real thing. One press and you ride on."
+     ],
+     "media": {
+      "img": "img/landmark_b.jpg"
+     },
+     "rec": true
+    },
+    {
+     "title": "The storybook opens",
+     "meta": [
+      "The same book as the opening, with a painted picture for each place.",
+      "Prettier and slower to make. About 30 pictures to paint."
+     ],
+     "media": {
+      "img": "img/landmark_a.jpg"
+     }
+    },
+    {
+     "title": "Only in the campus guide",
+     "meta": [
+      "Nothing pops up on a ride. You find all the stories in the Journal."
+     ],
+     "media": {
+      "img": "img/landmark_c.jpg"
+     }
+    }
+   ]
+  },
+  {
    "id": "when",
    "name": "When it comes",
    "sub": "The lions are nearly done.",
@@ -169,14 +205,14 @@ const DECISION = {
     {
      "title": "Its own small release, right after the lions",
      "meta": [
-      "You get the lions sooner. The opening is 0.7 and the three rides move to 0.8."
+      "You get the lions sooner. The opening and the landmark stories come together as 0.7. The three rides move to 0.8."
      ],
      "rec": true
     },
     {
      "title": "Together with the lions in 0.6",
      "meta": [
-      "One bigger release. The lions wait until the opening is done."
+      "One bigger release. The lions wait until the opening and the landmark stories are done."
      ]
     }
    ]
