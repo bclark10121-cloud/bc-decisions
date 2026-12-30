@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk, Don't Run: look and sound</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+@font-face{font-family:'Bungee';src:url(fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:'Julius Sans One';src:url(fonts/julius-sans-one.woff2) format('woff2')}
+@font-face{font-family:'Syncopate';font-weight:700;src:url(fonts/syncopate.woff2) format('woff2')}
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div></header>
+<main id="main"></main>
+<div class="bar"><div><span id="sum">No picks yet.</span><span class="mute" style="font-size:13px">Preview speed</span><button class="spd" data-s="1">1x</button><button class="spd on" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const PIC={};for(const [k,s] of Object.entries({river:'1_reference.jpg',door:'6_door.jpg',water:'3_water.jpg',ring:'ring.png'})){PIC[k]=new Image();PIC[k].src='img/'+s}
+const F={bungee:"700 1px Bungee",julius:"400 1px 'Julius Sans One'",sync:"700 1px Syncopate"};
+for(const f of ["40px Bungee","40px 'Julius Sans One'","700 40px Syncopate"])document.fonts.load(f);
+function cover(g,im,w,h,z=1,dx=0,dy=0){if(!im.complete||!im.width){g.fillStyle='#c65a10';g.fillRect(0,0,w,h);return}const s=Math.max(w/im.width,h/im.height)*z;g.drawImage(im,(w-im.width*s)/2+dx,(h-im.height*s)/2+dy,im.width*s,im.height*s)}
+function title(g,w,h,font,size,col='#fff'){g.textAlign='center';g.fillStyle=col;g.shadowColor='#0008';g.shadowBlur=14;g.font=font.replace('$',size);g.fillText("Walk, Don't Run",w/2,h*.5);g.shadowBlur=6;g.font='600 '+Math.round(h*.045)+'px Inter,sans-serif';g.fillText('Follow the color that does not belong',w/2,h*.59);g.shadowBlur=0}
+function shimmer(g,t,w,h,y0,a){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const y=h*y0+(h*(1-y0))*((i+.5)/14),x=w*.5+Math.sin(t*.6+i*1.7)*w*.05;g.fillStyle=`rgba(255,255,255,${a*(.5+.5*Math.sin(t*.9+i*2.1))})`;g.beginPath();g.ellipse(x,y,w*(.03+.05*i/14),h*.004,0,0,7);g.fill()}g.restore()}
+const SCENES={
+ ring(g,t,w,h){cover(g,PIC.river,w,h,1.25,0,-h*.1);shimmer(g,t,w,h,.72,.25);const p=(t%16)/16,x=w*(1.2-1.4*p),y=h*.84+Math.sin(t*1.1)*h*.012,s=w*.24;if(PIC.ring.width){g.save();g.translate(x,y);g.rotate(Math.sin(t*.5)*.05);g.fillStyle='#0a5a5a55';g.beginPath();g.ellipse(0,s*.2,s*.46,s*.13,0,0,7);g.fill();g.drawImage(PIC.ring,-s/2,-s*.32,s,s*.7);g.restore()}title(g,w,h,"$px 'Julius Sans One'",Math.round(h*.13))},
+ door(g,t,w,h){const z=1+.12*(.5-.5*Math.cos(t*.25));cover(g,PIC.door,w,h,z);const a=.10+.10*Math.sin(t*.7),r=g.createRadialGradient(w*.5,h*.38,5,w*.5,h*.38,w*.4);r.addColorStop(0,`rgba(120,255,120,${a+.12})`);r.addColorStop(1,'rgba(120,255,120,0)');g.fillStyle=r;g.fillRect(0,0,w,h);title(g,w,h,"$px 'Julius Sans One'",Math.round(h*.13))},
+ float(g,t,w,h){g.save();g.translate(w/2,h/2);g.rotate(Math.sin(t*.18)*.05);g.translate(-w/2,-h/2);cover(g,PIC.water,w,h,1.35,Math.sin(t*.22)*w*.05,((t*6)%(h*.24))-h*.12);g.restore();shimmer(g,t,w,h,.2,.2);title(g,w,h,"$px 'Julius Sans One'",Math.round(h*.13))},
+ f1(g,t,w,h){cover(g,PIC.river,w,h);title(g,w,h,"$px 'Julius Sans One'",Math.round(h*.14))},
+ f2(g,t,w,h){cover(g,PIC.river,w,h);title(g,w,h,"$px Bungee",Math.round(h*.125))},
+ f3(g,t,w,h){cover(g,PIC.river,w,h);title(g,w,h,"700 $px Syncopate",Math.round(h*.105))},
+ c1(g,t,w,h){panel(g,w,h,'#0e4f52','#12777a','#ff8a1f','#f4fbf8')},
+ c2(g,t,w,h){panel(g,w,h,'#7a2f05','#b34a08','#3fe0d0','#fff4e6')},
+ c3(g,t,w,h){panel(g,w,h,'#f6f3ec','#ffffff','#ef6a10','#3a2413')}};
+function panel(g,w,h,bg,bt,ac,ink){cover(g,PIC.river,w,h);g.fillStyle=bg+'f2';g.beginPath();g.roundRect(w*.22,h*.08,w*.56,h*.84,12);g.fill();g.textAlign='center';g.fillStyle=ink;g.font=`600 ${h*.08}px Inter`;g.fillText('Menu',w/2,h*.21);['Resume','Settings','How to play','Records'].forEach((s,i)=>{const y=h*(.27+i*.155);g.fillStyle=bt;g.beginPath();g.roundRect(w*.28,y,w*.44,h*.125,8);g.fill();if(!i){g.strokeStyle=ac;g.lineWidth=3;g.stroke()}g.fillStyle=ink;g.font=`600 ${h*.06}px Inter`;g.fillText(s,w/2,y+h*.083)})}
+const DECISION = {
+  title: "Walk, Don't Run: look and sound",
+  intro: "Pick one in each section, then press Copy my picks and paste it in the chat. The 0.1.0 build goes on while you choose.",
+  note: "The start screens are sketches made from the light test. The real ones run in the game. Already settled: the orange hall sets the art direction, no music while walking, no way to fail and the touch controls of Split Level 0.4.1. A sound reel comes in the chat once the footsteps and echo are ready.",
+  label: "Walk, Don't Run picks",
+  questions: [
+    { id:"icon", name:"App icon", sub:"How it looks on your home screen.", options:[
+      {title:"The walking sign",meta:["Turquoise on orange. The name in one picture."],media:{img:"img/icon_sign.jpg"},rec:true},
+      {title:"The green door",meta:["The color that does not belong."],media:{img:"img/icon_door.jpg"}},
+      {title:"The swim ring",meta:["Bright and simple. Looks more like a summer game."],media:{img:"img/icon_ring.jpg"}}]},
+    { id:"scene", name:"Start screen", sub:"The big slow move is what you see first.", options:[
+      {title:"The ring drifts by",meta:["Low over the river. A swim ring floats across."],media:{draw:"ring"},rec:true},
+      {title:"Toward the green door",meta:["The view glides slowly in and the green light breathes."],media:{draw:"door"}},
+      {title:"Floating",meta:["You drift above the water, looking down at the tiles."],media:{draw:"float"}}]},
+    { id:"font", name:"Title font", sub:"None is used by another game of yours.", options:[
+      {title:"Julius Sans One",meta:["Thin, calm and airy."],media:{draw:"f1"},rec:true},
+      {title:"Bungee",meta:["Bold, like a painted pool sign."],media:{draw:"f2"}},
+      {title:"Syncopate",meta:["Wide and cool, like a 1970s building sign."],media:{draw:"f3"}}]},
+    { id:"colors", name:"Menu and page colors", sub:"", options:[
+      {title:"Deep water",meta:["Dark turquoise with orange highlights."],media:{draw:"c1"},rec:true},
+      {title:"Burnt tile",meta:["Dark orange with turquoise highlights."],media:{draw:"c2"}},
+      {title:"Daylight",meta:["Warm white with orange highlights."],media:{draw:"c3"}}]},
+    { id:"shelf", name:"Game Shelf picture", sub:"Stand-ins from the light test. The same view gets taken in 0.1.0.", options:[
+      {title:"Down the river",meta:["Shows the whole hall."],media:{img:"img/1_reference.jpg"},rec:true},
+      {title:"The green door",meta:["Shows the way on."],media:{img:"img/6_door.jpg"}},
+      {title:"Over the water",meta:["Shows the clear water and the tiles."],media:{img:"img/3_water.jpg"}}]},
+    { id:"title", name:"Start screen music", sub:"One minute of each. All by Kevin MacLeod, CC BY 4.0. It fades out as you start walking.", options:[
+      {title:"Dream Culture",meta:["Dreamy, watery piano over soft drums. 70 beats a minute."],media:{audio:"audio/dream_culture.mp3"},rec:true},
+      {title:"Clear Waters",meta:["A light solo. 96 beats a minute."],media:{audio:"audio/clear_waters.mp3"}},
+      {title:"Cool Vibes",meta:["A slow jazz trio. 83 beats a minute."],media:{audio:"audio/cool_vibes.mp3"}}]},
+    { id:"tagline", name:"Tagline", sub:"One line under the title.", options:[
+      {title:"Follow the color that does not belong",meta:["Says what to do."],rec:true},
+      {title:"Nobody is here. Go on in.",meta:["Says how it feels."]},
+      {title:"The way out is the wrong color",meta:["More of a riddle."]}]},
+    { id:"name", name:"Name", sub:"No game with the first name turned up on Steam or the web. A 1966 film has it.", options:[
+      {title:"Walk, Don't Run",meta:["(now)"],rec:true},
+      {title:"No Lifeguard on Duty",meta:["No match on Steam."]},
+      {title:"After the Whistle",meta:["Not checked yet."]}]},
+    { id:"next", name:"After 0.1.0", sub:"What comes first in 0.2.0.", options:[
+      {title:"The river carries you",meta:["Lie back and float. The loop changes on each pass."],rec:true},
+      {title:"Things to find",meta:["Eight finds, the journal and photos come earlier."]},
+      {title:"The endless rivers",meta:["The big strange view comes earlier."]}]}
+  ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt=o.title;c.appendChild(e)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
