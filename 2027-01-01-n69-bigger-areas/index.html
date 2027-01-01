@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk, Don't Run: bigger areas and Google Play</title>
+<!-- Decision page (G0.16). Copy this folder, fill in DECISION below, put previews beside it (audio/, img/, video/),
+     push it to bclark10121-cloud/bc-decisions as <date>-<topic>/index.html, add it to that repo's index.html
+     open https://bclark10121-cloud.github.io/bc-decisions/<date>-<topic>/ in a NEW full-width browser tab
+     and put that full link in the reply. Never as a Claude artifact. BC picks, presses Copy my picks and pastes the text in chat.
+     A new game's look and sound page uses the sections in NEW_GAME_LOOK_AND_SOUND.md, APK icon first (BC, 2026-11-20). -->
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--ink:#f1ece2;--mute:#a9a2b8;--acc:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{max-width:none;margin:0;padding:0 28px}header{padding-top:28px}main{padding-bottom:130px}
+h1{font:600 28px Fraunces,serif;margin:0 0 6px}h2{font:600 21px Fraunces,serif;margin:28px 0 0}
+.mute{color:var(--mute)}.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.card{background:var(--card);border:2px solid transparent;border-radius:10px;padding:9px}.card.on{border-color:var(--acc)}
+.opt{color:var(--acc);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:2px 0 2px;font-size:14px}.meta{color:var(--mute);font-size:12px;line-height:1.35}
+.card img,.card video{width:100%;border-radius:7px;margin:5px 0}audio{width:100%;margin:10px 0 8px}
+.rec{display:inline-block;background:#2e2a40;color:var(--acc);font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#2e2a40;color:var(--ink)}
+.card.on .pick{background:var(--acc);color:#1b1608}
+textarea{width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid #2e2a40;border-radius:10px;padding:10px;font:14px Inter,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid #2e2a40;padding:12px 20px}
+.bar div{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#sum{flex:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#copy{background:var(--acc);color:#1b1608}.spd.on{background:#4a4368;color:var(--acc)}.live{position:relative}.live:after{content:'\25CF  Moving preview';position:absolute;left:10px;top:18px;font:600 11px Inter,sans-serif;color:#fff;background:#0009;border-radius:6px;padding:2px 7px}
+.grid.big{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:13px;color:var(--ink)}.key span{display:flex;align-items:center;gap:7px}
+.plan{margin-top:40px;border-top:1px solid #2e2a40}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:12px}.box{background:var(--card);border-radius:12px;padding:14px 16px}.box h3{font-size:16px;margin:0 0 6px}.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;vertical-align:top;padding:6px 8px 6px 0;border-bottom:1px solid #2e2a40}a{color:var(--acc)}
+</style></head><body>
+<header><h1 id="title"></h1><p class="mute" id="intro"></p><div class="note" id="note"></div><div class="key"><span><svg width="18" height="18"><rect width="18" height="18" rx="3" fill="#2b3546" stroke="#7c8aa1"/></svg>Room of today</span><span><svg width="18" height="18"><rect width="18" height="18" rx="3" fill="#0f6f6d" stroke="#35c9c0"/></svg>New room</span><span><svg width="18" height="18"><rect width="18" height="18" rx="3" fill="#ffd76a"/><path d="M3 5h12M3 9h12M3 13h12" stroke="#4a3600" stroke-width="2"/></svg>Stairs or a door that opens from one side</span><span><svg width="18" height="20"><path d="M9 1l7 9-7 9-7-9z" fill="#ffb13d"/></svg>Find</span><span><svg width="18" height="18"><path d="M3 2v14M3 10h12v6" fill="none" stroke="#fff" stroke-width="3"/></svg>Seat</span><span><svg width="24" height="16"><ellipse cx="12" cy="8" rx="11" ry="7" fill="#0f1620" stroke="#bfe6ff" stroke-width="2"/><circle cx="12" cy="8" r="3" fill="#bfe6ff"/></svg>Window into another room</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#ff9ef0" stroke-width="3" stroke-dasharray="4 3"/></svg>Changes when you don't look</span></div></header>
+<main id="main"></main>
+<template id="android"><section class="plan"><h2>The Android release plan</h2><p class="mute">Google Play first, Steam second. This is a plan only. No upload and no test starts until you lift the store pause for this game.</p>
+<div class="cols">
+<div class="box"><h3>The steps</h3><table>
+<tr><th>Step</th><th>What happens</th></tr>
+<tr><td>1. Bigger areas</td><td>0.8.0 to 0.8.2, with the new name from 0.8.0 on</td></tr>
+<tr><td>2. Store build</td><td>Google's file format, no Tester tools inside, a store copy with its own id. I can reuse the build script of Grave Odds</td></tr>
+<tr><td>3. Closed test</td><td>12 or more testers for 14 days in a row. Ask 15 to 20, since one who leaves and comes back starts again at day 1</td></tr>
+<tr><td>4. Blue Rooms and Seen before</td><td>0.9.0 and 0.10.0, built while the test runs</td></tr>
+<tr><td>5. Ask for release</td><td>A form about the test and the game. Google usually answers within 7 days</td></tr>
+<tr><td>6. 1.0</td><td>Live on Google Play. You say when</td></tr>
+<tr><td>7. Steam</td><td>After the first month on Google Play</td></tr></table></div>
+<div class="box"><h3>Where the game stands today</h3><table>
+<tr><th>Ready</th><td>Credits screen, back gesture, text sizes, reduced motion, icon, no data collected</td></tr>
+<tr><th>Small work</th><td>Store copy with its own id and name, a check that it asks for no internet, a few missing lines in the credits, a contact line on the privacy page</td></tr>
+<tr><th>More work</th><td>The store build itself, pictures for phone and tablet, the wide picture, the film, all store texts</td></tr>
+<tr><th>Still to test</th><td>A mid-range phone, a tablet and a foldable. So far only the Odin 3 and the Retroid ran it</td></tr></table>
+<p class="meta">The store copy starts with no saves. Anyone who played the copy from the game page begins again. The name change itself keeps every save.</p></div>
+<div class="box"><h3>What only you can do</h3><ul>
+<li>Lift the store pause for this game.</li>
+<li>Choose the account: personal, or a company account.</li>
+<li><b>Know this first: Google shows your full address in public if you earn money there with a personal account.</b></li>
+<li>Set up the payments profile for a paid game.</li>
+<li>Find 15 to 20 testers.</li>
+<li>Press the buttons in the Play Console: upload, forms, price and release. I prepare every text and file.</li>
+<li>Search the new name once in the official US trademark database.</li></ul></div>
+<div class="box"><h3>The store page</h3><ul>
+<li>Icon at 512 x 512 and a wide picture at 1024 x 500.</li>
+<li>At least 4 phone pictures in wide format at 1920 x 1080, and 4 for tablets.</li>
+<li>A 30 second film. It is optional, but some places in the store only show games that have one.</li>
+<li>Privacy answer: the game collects nothing.</li>
+<li>Age: a calm game with no violence. Google's questionnaire gives the final rating. I suggest 13 and up as the audience, since the places are eerie.</li>
+<li>The icon and the look pictures are made with AI. The credits say so.</li></ul></div>
+<div class="box"><h3>Google's rules, checked 2027-01-01</h3><ul>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/14151465?hl=en">Closed test</a>: 12 testers, 14 days, for personal accounts made after 2023-11-13.</li>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/11926878?hl=en">Android version</a>: new games must be built for Android 16. Expect Android 17 from August 2027.</li>
+<li><a href="https://developer.android.com/guide/practices/page-sizes">Memory pages</a>: needed for every update from 2027-02-01. The store build gets a check for it.</li>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/9859372?hl=en">Size</a>: 200 MB for the main download. The game is 66 MB today. I expect about 100 to 130 MB with everything in it.</li>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/13628312?hl=en">Your address</a> and <a href="https://support.google.com/googleplay/android-developer/answer/6334373?hl=en">free to paid</a>.</li></ul></div>
+<div class="box"><h3>Steam, in short</h3><ul>
+<li>A Windows build. The engine does this already. Mouse, keyboard and controller work today.</li>
+<li>Steam achievements and cloud saves, since the game already has 32 achievements.</li>
+<li><a href="https://partner.steamgames.com/doc/gettingstarted/appfee">$100 once</a> per game, paid back after $1,000 of sales. Then a 30 day wait.</li>
+<li>The <a href="https://partner.steamgames.com/doc/store/coming_soon">Coming Soon page</a> must be up for at least 2 weeks. Months are better.</li>
+<li>A <a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">form about AI content</a>. Players see the answer on the store page.</li>
+<li>Sharper pictures and light for big screens.</li>
+<li>Price: I suggest $4.99.</li></ul></div>
+</div></section>
+</template>
+<div class="bar"><div><span id="sum">No picks yet.</span><button id="copy">Copy my picks</button></div></div>
+<script>
+// Fill this in. Each question gets one pick. media: {audio|img|video: "relative/path"} or {draw: "name"} for a live canvas
+// sketch drawn by SCENES[name](ctx, t, w, h). rec: true marks Claude's recommendation.
+const SCENES = {};
+const DECISION = {
+  title: "Walk, Don't Run: bigger areas and the road to Google Play",
+  intro: "Ten picks. First the floor plans of 0.8.0, then the Android release. Nothing is built before you pick.",
+  note: "How I measured: a path through every room and to every find, at the game's walking speed of 5 feet a second. Rooms are drawn at their real size. Where a room would hit another one, a hidden door joins them, as the game does now. If the time you spent in 0.7.0 was far from 15 minutes, write it in a note: it makes every number here better.",
+  label: "Bigger areas picks",
+  questions: [
+    { id:"river", big:1, name:"1. The rivers", sub:"Today: 480 feet on foot with the side ways, without the endless rivers. Gray is today, color is new. Click a plan to see it large.",
+      options:[
+        { title:"Upstairs and down", meta:["Ten new rooms on two floors, 1,730 feet. You see windows high over the river early and reach them late.","The stair at the end of the window walk opens from above and then stays open. The column hall is a maze without one wall."], media:{img:"img/river_a.svg"}, rec:true },
+        { title:"One long river", meta:["Eight new rooms on one floor, 1,600 feet. The river runs on through a round basin, five locks and a still lagoon.","Calmer and easier to read. Less to climb and less to get lost in."], media:{img:"img/river_b.svg"} } ] },
+    { id:"glass", big:1, name:"2. The Glasshouse", sub:"Today: 330 feet, one way in a row with no side rooms.",
+      options:[
+        { title:"The terraces", meta:["Nine new rooms on three floors, 2,070 feet. A hedge maze, a hill of steps, a pond and an iron path under the roof.","Twin corridors look the same but for one small thing. You walk over the leaf you once walked under."], media:{img:"img/glass_a.svg"}, rec:true },
+        { title:"Houses inside houses", meta:["Six new rooms, 2,100 feet. A glasshouse in a glasshouse, six deep, with something at the very middle.","A corridor shrinks as you walk, so you feel like a giant. Then you stand inside a flower pot."], media:{img:"img/glass_b.svg"} } ] },
+    { id:"palace", big:1, name:"3. The Picture Palace", sub:"Today: 610 feet, one way in a row. The wheel and the lobby overhead stay as they are.",
+      options:[
+        { title:"Up the stairs, behind the curtain", meta:["Eight new rooms on two floors, 1,620 feet. A grand stair, a mezzanine, the projection room and the balcony.","Behind the curtain are the stage and five dressing rooms. The rope room is a maze of brass posts."], media:{img:"img/palace_a.svg"}, rec:true },
+        { title:"Seven screens", meta:["Nine new rooms on one floor, 2,520 feet. A ring of doors with seven small theaters, each in another shape.","The most maze of all: one door does not lead where it did. One room has a single seat."], media:{img:"img/palace_b.svg"} } ] },
+    { id:"size", name:"4. How do we get to 2 hours?", sub:"Today the whole game is about 1,640 feet, which I count as about 15 minutes. All times are my estimate: walking time times two and a half.",
+      options:[
+        { title:"Both plans for every area", meta:["First the plan you pick, later the other one as a second wing. With the Blue Rooms and Seen before: about 2 hours.","Same art, so almost no new cost. The most building work with the least new art."], rec:true },
+        { title:"One plan each and three more areas", meta:["Also about 2 hours, and more kinds of places.","Needs new pictures, surfaces and props for each area. The longest way to the store."] },
+        { title:"One plan each", meta:["About 1 hour and 10 minutes with the Blue Rooms and Seen before.","The fastest way to the store, at half of your goal."] } ] },
+    { id:"maze", name:"5. How lost should you get?", sub:"In every option the wrong color and its hum lead on, and nothing ever chases you.",
+      options:[
+        { title:"A real maze", meta:["Dead ends with something in them, loops, two floors that cross and one door per area that opens only later.","Once per area a loop ends somewhere new. After three minutes without progress the way on grows brighter."], rec:true },
+        { title:"A gentle one", meta:["Dead ends and loops, but every loop comes back to where you expect.","The calmest. Shorter to play."] },
+        { title:"Truly lost", meta:["Several loops lie in each area. The way on grows brighter only if you turn that on.","The strongest feeling and the longest play. Some players will give up."] } ] },
+    { id:"back", name:"6. What the new name does in the game", sub:"Remember the Way Back comes with 0.8.0. It can be more than a title.",
+      options:[
+        { title:"One walk back per area", meta:["At the far end the leading color goes out. You walk back to the first room from memory, about three minutes.","A few things have moved. Then the next area opens."], rec:true },
+        { title:"Towels to mark the way", meta:["You find a stack of three towels in each area and can lay one down at a corner.","A real help in the maze. It adds a button to a game that has very few."] },
+        { title:"Only the title", meta:["Nothing changes in the game."] } ] },
+    { id:"order", name:"7. In what steps?", sub:"Every step is a full release with its own tests.",
+      options:[
+        { title:"One area per release", meta:["0.8.0 the rivers and the new name, 0.8.1 the Glasshouse, 0.8.2 the Picture Palace.","You walk the first one and tell me if the size feels right before I build the next."], rec:true },
+        { title:"All three in 0.8.0", meta:["One big release. You see nothing until all of it works."] } ] },
+    { id:"price", name:"8. The price on Google Play", sub:"Short strange walks cost about $4 to $15 on Steam, by price trackers. A free game can never become a paid one. A paid one can become free.",
+      options:[
+        { title:"$2.99 once", meta:["No ads, nothing sold inside, no internet needed. The free first area in the browser is the taste.","The simplest build and the same way as Grave Odds. Few people buy without trying, so expect small numbers."], rec:true },
+        { title:"$1.99 once", meta:["The same price as Grave Odds.","Lower step to buy, but 2 hours of play are worth more than that."] },
+        { title:"Free start, $3.99 for the rest", meta:["The rivers are free, one purchase opens everything else. Far more people will try it.","Needs Google's payment part, an internet permission and a restore button. More to build and to test."] } ] },
+
+    { id:"test", name:"9. When does the closed test start?", sub:"Google asks for 12 testers for 14 days in a row before a new personal account may publish. Your store pause holds until you lift it.",
+      options:[
+        { title:"After the three bigger areas", meta:["At 0.8.2. The 14 days run while I build on, so they cost no time.","Testers see about 45 minutes of play and can say if the maze works."], rec:true },
+        { title:"When the game is complete", meta:["Testers see the real thing. The 14 days and Google's review then come on top, about three weeks."] },
+        { title:"After Grave Odds is out", meta:["One game at a time in the store. The same testers can move over and you learn the steps only once."] } ] },
+    { id:"web", name:"10. The browser version after the store release", sub:"",
+      options:[
+        { title:"The rivers stay free", meta:["The first area stays on the game page as a free taste, with a link to Google Play."], rec:true },
+        { title:"Take it down", meta:["As you chose for Grave Odds: the page shows only the Google Play link."] },
+        { title:"All of it stays free", meta:["Few people will then pay in the store."] } ] } ]
+};
+const $=s=>document.querySelector(s), picks={};
+$('#title').textContent=DECISION.title;$('#intro').textContent=DECISION.intro;$('#note').textContent=DECISION.note;
+for(const q of DECISION.questions){
+  const sec=document.createElement('section');if(q.id==='price')$('#main').insertAdjacentHTML('beforeend',document.querySelector('#android').innerHTML);
+  sec.innerHTML=`<h2></h2><p class="mute"></p><div class="grid"></div><textarea rows="1" placeholder="Notes for this one (optional)"></textarea>`;
+  sec.querySelector('h2').textContent=q.name;if(q.big)sec.querySelector('.grid').classList.add('big');sec.querySelector('p').textContent=q.sub||'';
+  q.options.forEach((o,i)=>{
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="opt">Option ${String.fromCharCode(65+i)}${o.rec?'<span class="rec">Recommended</span>':''}</div><h3></h3>`;
+    c.querySelector('h3').textContent=o.title;
+    for(const m of (o.meta||[])){const d=document.createElement('div');d.className='meta';d.textContent=m;c.appendChild(d)}
+    const md=o.media||{};
+    if(md.img){const e=document.createElement('img');e.src=md.img;e.alt='Plan: '+o.title;const l=document.createElement('a');l.href=md.img;l.target='_blank';l.appendChild(e);c.appendChild(l)}
+    if(md.video){const e=document.createElement('video');e.src=md.video;e.controls=true;e.muted=true;e.loop=true;e.autoplay=true;e.playsInline=true;c.appendChild(e)}
+    if(md.draw&&SCENES[md.draw]){const e=document.createElement('canvas');e.width=480;e.height=270;e.style.cssText='width:100%;aspect-ratio:16/9;border-radius:10px;margin:8px 0;background:#000;display:block';e.dataset.draw=md.draw;const wr=document.createElement('div');wr.className='live';wr.appendChild(e);c.appendChild(wr)}
+    if(md.audio){const e=document.createElement('audio');e.src=md.audio;e.controls=true;e.preload='none';c.appendChild(e)}
+    const b=document.createElement('button');b.className='pick';b.textContent='Pick this one';c.appendChild(b);
+    b.onclick=()=>{sec.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));c.classList.add('on');picks[q.id]={q:q.name,o:o.title};draw()};
+    sec.querySelector('.grid').appendChild(c)});
+  sec.querySelector('textarea').oninput=e=>{(picks[q.id]=picks[q.id]||{q:q.name,o:''}).n=e.target.value;draw()};
+  $('#main').appendChild(sec)}
+const cvs=[...document.querySelectorAll('canvas[data-draw]')],seen=new Set();
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)));cvs.forEach(c=>io.observe(c));
+let speed=2,clock=0,last=0;document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b))});
+(function loop(ms){clock+=Math.min(100,ms-last)/1000*speed;last=ms;for(const c of seen){const g=c.getContext('2d');g.save();SCENES[c.dataset.draw](g,clock,c.width,c.height);g.restore()}requestAnimationFrame(loop)})(0);
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(o=>{if(o!==e.target&&!o.muted&&!e.target.muted)o.pause()})},true);
+function text(){return DECISION.label+': '+DECISION.questions.filter(q=>picks[q.id]).map(q=>{const p=picks[q.id];return q.name+': '+(p.o||'no pick')+(p.n?' ('+p.n.trim()+')':'')}).join('. ')+'.'}
+function draw(){const n=DECISION.questions.filter(q=>picks[q.id]&&picks[q.id].o).length;$('#sum').textContent=n?`${n} of ${DECISION.questions.length} picked`+(n<DECISION.questions.length?'':'. Press Copy my picks.'):'No picks yet.'}
+$('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(text());e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text to copy'}setTimeout(()=>e.target.textContent='Copy my picks',1800)};
+</script></body></html>
